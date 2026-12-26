@@ -3,7 +3,6 @@ import dev.legacycore.api.ClassTransformer;
 import java.io.*;
 import java.net.*;
 import java.security.CodeSource;
-import java.security.SecureClassLoader;
 import java.util.*;
 import java.util.jar.Manifest;
 

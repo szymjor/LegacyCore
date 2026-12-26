@@ -1,12 +1,9 @@
-# Build output and downloads
-/build/
-/dist/
-/tools/
+build/
+dist/
+tools/
 *.jar
 *.zip
 *.class
-
-# Minecraft instances and sensitive local state
 .minecraft/
 legacycore-mods/
 logs/
@@ -18,8 +15,6 @@ launcher_accounts.json
 *.log
 .env
 .env.*
-
-# IDE/OS
 .idea/
 .vscode/
 *.iml

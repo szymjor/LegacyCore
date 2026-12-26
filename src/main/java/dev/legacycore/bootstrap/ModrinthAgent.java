@@ -21,6 +21,9 @@ public final class ModrinthAgent {
         Path mods=Files.createDirectories(dir.resolve("legacycore-mods"));
         List<ModDescriptor> descriptors=Bootstrap.discover(mods);
         final List<ClassTransformer> transformers=new java.util.concurrent.CopyOnWriteArrayList<>();
+        final SimpleEventBus events=new SimpleEventBus();
+        ClientHooks.install(events);
+        transformers.add(new ClientHooksTransformer());
         final java.util.concurrent.atomic.AtomicBoolean ready=new java.util.concurrent.atomic.AtomicBoolean();
         instrumentation.addTransformer(new ClassFileTransformer() {
             @Override public byte[] transform(ClassLoader loader, String name, Class<?> previous,
@@ -60,6 +63,7 @@ public final class ModrinthAgent {
                 public String id(){return d.id;}
                 public Path gameDirectory(){return dir;}
                 public Logger logger(){return Logger.getLogger("LegacyCore."+d.id);}
+                public EventBus events(){return events;}
                 public void registerTransformer(ClassTransformer t){
                     if(ready.get()) throw new IllegalStateException("Registration already closed");
                     transformers.add(Objects.requireNonNull(t));
@@ -68,6 +72,6 @@ public final class ModrinthAgent {
             LOG.info("Initialized "+d.id+" "+d.version);
         }
         ready.set(true);
-        LOG.info("LegacyCore 0.1.1 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
+        LOG.info("LegacyCore 0.2.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
     }
 }

@@ -5,5 +5,6 @@ public interface ModContext {
     String id();
     Path gameDirectory();
     Logger logger();
+    EventBus events();
     void registerTransformer(ClassTransformer transformer);
 }

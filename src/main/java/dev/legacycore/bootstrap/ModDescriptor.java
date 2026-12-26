@@ -10,7 +10,8 @@ final class ModDescriptor {
     private ModDescriptor(Path file, Properties p) {
         this.file = file; id = required(p,"id"); version = required(p,"version"); entry = required(p,"entrypoint");
         if (!id.matches("[a-z][a-z0-9_-]{1,63}")) throw new IllegalArgumentException("Invalid mod id: "+id);
-        if (!"1".equals(required(p,"api"))) throw new IllegalArgumentException("Unsupported API for "+id);
+        String api = required(p,"api");
+        if (!"1".equals(api) && !"2".equals(api)) throw new IllegalArgumentException("Unsupported API for "+id);
         depends = new ArrayList<>();
         for (String dep : p.getProperty("depends","").split(",")) if (!dep.trim().isEmpty()) depends.add(dep.trim());
     }

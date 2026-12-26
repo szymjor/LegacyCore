@@ -1,106 +1,104 @@
-# LegacyCore 0.1.1
+# LegacyCore 0.2.0 (development preview)
 
-An experimental, independent mod loader and performance framework for Minecraft Java Edition 1.8.9, built from scratch without Forge, Fabric, Mixin, or LaunchWrapper.
+An independent experimental mod loader and performance framework for Minecraft Java Edition 1.8.9, built without Forge, Fabric, Mixin, or LaunchWrapper.
 
-LegacyCore does not include Minecraft or its assets.
+LegacyCore does not contain Minecraft or its assets. This development preview provides infrastructure and diagnostics; it does not yet claim an FPS improvement.
 
-## Prototype features
+## What's new
 
-- Bootstrap with argument forwarding to the game's main class.
-- A custom class loader that can transform game classes before definition.
-- JAR mod discovery through `legacycore.properties`, dependency ordering, and detection of missing dependencies, cycles, and duplicate IDs.
-- Minimal public API v1 and an example mod.
-- Java 8 bytecode compiled using JDK 9 or later; synthetic tests run on JDK 21 and Java 8.
-- Optional official launcher profile generator that refuses to overwrite an existing profile or loader installation.
+- API v2: synchronous typed event subscriptions and unsubscribe handles.
+- Version-specific client tick and frame hooks. The Minecraft 1.8.9 obfuscated client class is `ave`; its tick and game-loop methods are `s()V` and `av()V`. These map to `func_71407_l` and `func_71411_J` respectively.
+- Opt-in frame metrics mod reporting 240-frame windows: estimated FPS, mean frame interval, p95, p99, maximum interval, and tick count.
+- A bundled ASM 9.7.1 bytecode library, with its BSD license included in the loader.
+- API v1 mod metadata remains accepted, including the 0.1.1 example mod.
 
-## Quick start: Prism Launcher (recommended)
+## Getting started (Prism Launcher)
 
-1. Build the project using the instructions below.
-2. Create a separate vanilla Minecraft 1.8.9 instance in Prism Launcher and launch it once without LegacyCore.
-3. In the instance's Java settings, select a current Java 8 runtime. Enable instance-specific JVM arguments and append the following argument without removing existing options:
+Build the project (see below), then:
 
-   ```text
-   -javaagent:C:\path\to\dist\legacycore-loader-0.1.1.jar
-   ```
-
-   If the path contains spaces, quote the entire argument. Do not apply it globally or to a Forge profile.
-4. Launch the instance and look for `LegacyCore 0.1.1 AGENT READY` in the launcher console.
-5. The agent creates a `legacycore-mods` directory in the game directory. Copy `dist/hello-mod.jar` into that directory and restart. The example mod should log `Hello from an independent mod!`.
-6. If the JVM working directory differs from the game directory, provide the directory explicitly after an equals sign:
+1. Create a separate vanilla Minecraft 1.8.9 instance and launch it once.
+2. Select a current Java 8 runtime in the instance's Java settings.
+3. Enable instance-specific Java arguments and append the following argument without replacing the other JVM options:
 
    ```text
-   -javaagent:C:\path\to\dist\legacycore-loader-0.1.1.jar=C:\path\to\game-directory
+   -javaagent:C:\path\to\dist\legacycore-loader-0.2.0.jar
    ```
 
-   Remove the JVM argument to return to a vanilla instance.
+   If needed, append `=C:\path\to\game-directory` to explicitly select the working directory. Quote the entire argument if the path contains spaces. Replace the old 0.1.1 argument if upgrading; never use both agents at once.
+4. Launch and check the console for `LegacyCore 0.2.0 AGENT READY` and `Installed client tick and frame hooks in ave`.
+5. Add `dist/frame-metrics.jar` to the instance's `legacycore-mods/` directory and restart. You can keep `hello-mod.jar` in the same directory.
+6. Enter a world and look for `Frame window: 240 intervals ...`. Remove the metrics JAR to disable sampling, or remove the agent argument to return to vanilla.
 
-Modrinth App 0.24.0 rejects custom `-javaagent` arguments as launcher-managed options; see [modrinth/code#8584](https://github.com/modrinth/code/issues/8584). This method does not currently work in that launcher.
+Modrinth App 0.24.0 rejects custom `-javaagent` arguments (see [modrinth/code#8584](https://github.com/modrinth/code/issues/8584)). Prism is the recommended launcher. The alternative official-launcher profile installer is experimental and unverified end to end.
 
-## Alternative: official Minecraft Launcher (experimental)
+## Build and tests
 
-1. Install and launch the unmodified Minecraft 1.8.9 version once.
-2. Build the project, then run this command from the project directory in PowerShell:
-
-   ```powershell
-   .\install-profile.ps1 -MinecraftRoot "$env:APPDATA\.minecraft"
-   ```
-
-3. Restart the launcher and create a new installation using `legacycore-1.8.9-0.1.1`. Set a separate game directory, such as `%APPDATA%\.minecraft-legacycore`, and a current Java 8 runtime.
-4. Launch the installation. Optionally place `dist/hello-mod.jar` in its `legacycore-mods` directory.
-5. Review the launcher console. The bootstrap forwards authentication arguments without logging them.
-
-This official-launcher profile has not been tested end to end. Do not combine the two bootstrap modes.
-
-## Build and test
-
-A JDK with `javac`, `jar`, and `java` is required. From PowerShell:
+Use JDK 21 (or a JDK supporting `javac --release 8`) on Windows:
 
 ```powershell
-.\build.ps1 -JavaHome 'C:\path\to\jdk-21'
+.\build.ps1 -JavaHome 'C:\path\to\jdk-21' -Java8Home 'C:\path\to\java8'
 ```
 
-The build produces the loader and example mod in `dist/`, and runs synthetic tests for bootstrap, transformation, dependency ordering, argument forwarding, and invalid dependency graphs. Set `LEGACYCORE_TEST_JAVA8` to a Java 8 executable path to additionally test the agent on Java 8.
+If only a newer JRE and Java 8 runtime are available, use the Eclipse compiler fallback:
 
-## Developing mods
+```powershell
+.\build.ps1 -JavaHome 'C:\path\to\jre-21' -Java8Home 'C:\path\to\java8' -UseEcj
+```
 
-Compile against `dist/legacycore-loader-0.1.1.jar`. Implement `dev.legacycore.api.Mod` and include `legacycore.properties` at the root of your mod JAR:
+The build downloads pinned, SHA-256-verified ASM and (for the fallback) ECJ from Maven Central. It compiles Java 8 bytecode and runs the synthetic bootstrap and agent tests. The optional Java 8 runtime additionally tests the agent under Java 8.
+
+For an optional local-only verification against an installed Minecraft 1.8.9 client, pass `-PrismLibraries 'C:\path\to\PrismLauncher\libraries'` together with `-Java8Home`. The verification defines the genuine client class without starting the game or authenticating. No client files are included in build outputs.
+
+Output files:
+
+- `dist/legacycore-loader-0.2.0.jar`
+- `dist/hello-mod.jar`
+- `dist/frame-metrics.jar`
+
+## Mod API
+
+Compile a mod against the loader and implement `dev.legacycore.api.Mod`. Add a `legacycore.properties` file at the root of your mod JAR:
 
 ```properties
-id=hello
-version=0.1.1
-api=1
-entrypoint=example.HelloMod
+id=example
+version=0.1.0
+api=2
+entrypoint=example.MyMod
 depends=
 ```
 
-Separate dependency IDs with commas. Use `initialize` to register transformers, not to load game classes. Transformers receive the binary class name and class bytecode, returning modified bytes or `null` to leave the class unchanged.
+During `initialize`, register event listeners and class transformers.
 
-Agent mode uses the system class loader and `java.lang.instrument`. There is no mod isolation or sandbox. Only install trusted mods: Java JARs execute with your user privileges.
+```java
+context.events().subscribe(ClientTickEvent.class, event -> {
+    // Client tick start.
+});
+context.events().subscribe(FrameEvent.class, event -> {
+    double frameTimeMs = event.intervalMillis();
+});
+```
 
-## Verification status
+Events run synchronously on the client thread; keep handlers short. A listener throwing a RuntimeException is logged and unsubscribed, while fatal errors are not suppressed. Close the returned Subscription to unsubscribe explicitly. The frame event measures the interval from one game-loop start to the next, including frame pacing and stalls, not GPU render time.
 
-- Synthetic bootstrap and Java agent tests passed, including dependency checks and class transformation.
-- Java agent tested on Java 8 and Java 21.
-- The locally installed Minecraft 1.8.9 client JAR matched Mojang's published SHA-1 metadata.
-- A Java 8 probe loaded the genuine Minecraft main class without invoking it.
-- Minecraft 1.8.9 reached client initialization in Prism Launcher with LegacyCore's Java agent configured.
-- A separate Java 8 test successfully initialized the example mod from the Prism instance's mod directory.
+## Verification and limitations
 
-Full in-game transformation, multiplayer compatibility, and performance gains have not been verified. Newer Java runtimes (21/25) are not guaranteed to work with the game itself.
+- Synthetic bootstrap and agent tests cover actual bytecode injection, dependency ordering, argument forwarding, event delivery, listener isolation, and unsubscribe.
+- Tests verify the frame metrics window, API v1/v2 metadata compatibility, and rejection of missing, cyclic, or duplicate dependencies.
+- The genuine obfuscated Minecraft 1.8.9 client class has been transformed and defined with the Java 8 verifier enabled without running the client.
+- Full interactive gameplay with 0.2.0, multiplayer, measured overhead and FPS gains have not yet been verified.
 
-## Roadmap and limitations
+Only install trusted JARs. Mods execute with your user privileges. The prototype shares a classpath among mods, has no mod sandbox or complete remapping layer, and does not isolate ASM from other versions. It does not replace the game or its authentication.
 
-- Add a lifecycle event system, version-specific mappings, and verified in-game hooks.
-- Measure frame times and profile bottlenecks before making performance claims.
-- Improve dependency handling, class collision detection, transformation verification, and conflict handling.
-- Review security and dependency updates before multiplayer testing.
-- Investigate an LWJGL 3 migration and modern Java compatibility after the core is stable.
+## Roadmap
 
-The prototype currently shares a classpath among mods, has no semantic version ranges or complete remapping layer, and does not provide sandboxing. Modified classes do not retain the original publisher's signer identity.
+1. Confirm real client events and diagnostics against a fixed gameplay scenario.
+2. Establish baseline frame-time and memory measurements.
+3. Add narrowly scoped and reversible performance patches with A/B tests.
+4. Extend mappings and conflict detection.
+5. Investigate LWJGL 3 and modern Java compatibility after the core is stable.
 
-## Repository branches
+The `main` branch remains the 0.1.1 baseline while development continues on `develop`.
 
-- `main`: verified baseline (0.1.1).
-- `develop`: ongoing development toward 0.2.0.
+## Third-party software
 
-Game files, player data, local logs, account data, compiled binaries, and downloaded build dependencies are not committed.
+ASM 9.7.1 is included in the loader under its BSD-3-Clause license. See [third-party/ASM-LICENSE.txt](third-party/ASM-LICENSE.txt). Eclipse ECJ is an optional build-only tool and is not included in the loader. No project-wide license has been selected yet.

@@ -25,8 +25,11 @@ public final class Bootstrap {
         }
         for(ModDescriptor d:list) urls.add(d.file.toUri().toURL());
         TransformingLoader loader=new TransformingLoader(urls.toArray(new URL[0]));
+        SimpleEventBus events=new SimpleEventBus();
+        ClientHooks.install(events);
+        loader.register(new ClientHooksTransformer());
         Thread.currentThread().setContextClassLoader(loader);
-        LOG.info("LegacyCore 0.1.1 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
+        LOG.info("LegacyCore 0.2.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
         for(ModDescriptor d:list) {
             final Path dir=gameDir;
             Class<?> type=Class.forName(d.entry,true,loader);
@@ -35,6 +38,7 @@ public final class Bootstrap {
                 public String id(){return d.id;}
                 public Path gameDirectory(){return dir;}
                 public Logger logger(){return Logger.getLogger("LegacyCore."+d.id);}
+                public EventBus events(){return events;}
                 public void registerTransformer(ClassTransformer t){loader.register(t);}
             });
             LOG.info("Initialized "+d.id+" "+d.version);
