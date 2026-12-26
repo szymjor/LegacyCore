@@ -1,0 +1,27 @@
+# Build output and downloads
+/build/
+/dist/
+/tools/
+*.jar
+*.zip
+*.class
+
+# Minecraft instances and sensitive local state
+.minecraft/
+legacycore-mods/
+logs/
+crash-reports/
+saves/
+options.txt
+accounts.json
+launcher_accounts.json
+*.log
+.env
+.env.*
+
+# IDE/OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
