@@ -38,10 +38,10 @@ unsafe extern "system" fn wndproc(hwnd:HWND,msg:u32,wparam:WPARAM,lparam:LPARAM)
 }
 pub fn run(options:Options,smoke:bool)->Result<()>{unsafe{
     let instance=GetModuleHandleW(std::ptr::null());
-    let class=wide("LegacyCoreLauncher04");
+    let class=wide("LegacyCoreLauncher05");
     let wc=WNDCLASSW{lpfnWndProc:Some(wndproc),hInstance:instance,lpszClassName:class.as_ptr(),hCursor:LoadCursorW(null_mut(),IDC_ARROW),hbrBackground:6usize as _,..std::mem::zeroed()};
     if RegisterClassW(&wc)==0{return Err(std::io::Error::last_os_error().into());}
-    let hwnd=CreateWindowExW(0,class.as_ptr(),wide("LegacyCore Launcher 0.4.0").as_ptr(),WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,680,565,null_mut(),null_mut(),instance,null_mut());
+    let hwnd=CreateWindowExW(0,class.as_ptr(),wide("LegacyCore Launcher 0.5.0").as_ptr(),WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,680,565,null_mut(),null_mut(),instance,null_mut());
     if hwnd.is_null(){return Err(std::io::Error::last_os_error().into());}
     control(hwnd,"STATIC","LegacyCore / Minecraft 1.8.9",0,24,20,600,26,0);
     control(hwnd,"STATIC","Java 25 LTS | LWJGL 3.4.3 | Local and online modes",0,24,53,620,28,0);

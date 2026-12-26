@@ -1,6 +1,7 @@
 param()
 $ErrorActionPreference='Stop'
-$root=Join-Path $PSScriptRoot 'tools'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
+$root=Join-Path $cacheRoot 'tools'
 $dir=Join-Path $root 'jdk'
 $target=Join-Path $dir 'jdk-25.0.5.1+2'
 if(Test-Path (Join-Path $target 'bin\javac.exe')) { Write-Host "JDK already installed: $target"; return }

@@ -1,14 +1,15 @@
 param([string]$Server,[string]$LoaderJar)
 $ErrorActionPreference='Stop'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
 $root=$PSScriptRoot
-$jdk=(Get-ChildItem "$root/tools/jdk" -Directory|Select-Object -First 1).FullName
+$jdk=(Get-ChildItem "$cacheRoot/tools/jdk" -Directory|Select-Object -First 1).FullName
 $java="$jdk/bin/java.exe";$javac="$jdk/bin/javac.exe"
 $batch=Join-Path $root ('build/online-compat-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 $out=(New-Item -ItemType Directory -Force "$batch/classes").FullName
-$loader=if($LoaderJar){[IO.Path]::GetFullPath($LoaderJar)}else{Join-Path $root 'dist/legacycore-loader-0.4.0.jar'}
+$loader=if($LoaderJar){[IO.Path]::GetFullPath($LoaderJar)}else{Join-Path $root 'dist/legacycore-loader-0.5.0.jar'}
 $compat=Join-Path $root 'dist/legacycore-lwjgl3-compat.jar'
 $all=@(Get-Content "$root/docs/CLIENT-LIBRARIES.txt" | Where-Object {$_ -and $_ -notmatch 'natives-windows'})
-$protected=@($all|Where-Object {$_ -match 'minecraft-1.8.9-client|/authlib/|/netty/|netty-all/|librarylwjglopenal|soundsystem|twitch-6.5|realms-1.7.59'}|ForEach-Object {Join-Path "$root/runtime/libraries" $_})
+$protected=@($all|Where-Object {$_ -match 'minecraft-1.8.9-client|/authlib/|/netty/|netty-all/|librarylwjglopenal|soundsystem|twitch-6.5|realms-1.7.59'}|ForEach-Object {Join-Path "$cacheRoot/runtime/libraries" $_})
 & $javac --release 25 -cp "$loader;$compat" -d $out "$root/compat/tests/ProtocolAudit.java" "$root/compat/tests/StatusProbe.java"
 if($LASTEXITCODE){throw 'Audit compilation failed'}
 & $java -cp "$out;$loader;$compat" dev.legacycore.bootstrap.ProtocolAudit @protected 2>&1 | Tee-Object "$batch/protocol-audit.log"
@@ -26,10 +27,10 @@ $configs=@(
 $rows=@()
 foreach($c in $configs){
     $game=(New-Item -ItemType Directory -Force "$batch/$($c.Name)").FullName
-    $libs=@($all|Where-Object {!$c.Modern -or $_ -notmatch '^org/lwjgl/'}|ForEach-Object {Join-Path "$root/runtime/libraries" $_})
-    if($c.Modern){$libs+=@(Get-ChildItem "$root/tools/lwjgl3" -Filter *.jar|ForEach-Object FullName)}
+    $libs=@($all|Where-Object {!$c.Modern -or $_ -notmatch '^org/lwjgl/'}|ForEach-Object {Join-Path "$cacheRoot/runtime/libraries" $_})
+    if($c.Modern){$libs+=@(Get-ChildItem "$cacheRoot/tools/lwjgl3" -Filter *.jar|ForEach-Object FullName)}
     $cp=(@($out)+$libs)-join ';'
-    $nativeDir=Join-Path "$root/runtime" $(if($c.Modern){'natives-lwjgl3'}else{'natives'})
+    $nativeDir=Join-Path "$cacheRoot/runtime" $(if($c.Modern){'natives-lwjgl3'}else{'natives'})
     $a=@('--enable-native-access=ALL-UNNAMED','--add-opens=java.base/java.nio=ALL-UNNAMED',"-Djava.library.path=$nativeDir")
     if($c.Agent){$a+=@("-javaagent:$loader=$game","-Dlegacycore.clientOptimizations=$($c.Optimized.ToString().ToLowerInvariant())")}
     if($c.Modern){$a+= "-javaagent:$compat";if($c.Agent){$a+='-Dlegacycore.guardIntegratedShutdown=true'}}

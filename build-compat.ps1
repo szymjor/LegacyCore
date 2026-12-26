@@ -1,12 +1,13 @@
 param([string]$JavaHome=$env:JAVA_HOME)
 $ErrorActionPreference='Stop'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
 Set-Location $PSScriptRoot
-if(!$JavaHome){$JavaHome=(Get-ChildItem 'tools\jdk' -Directory|Select-Object -First 1).FullName}
+if(!$JavaHome){$JavaHome=(Get-ChildItem "$cacheRoot\tools\jdk" -Directory|Select-Object -First 1).FullName}
 $javac=Join-Path $JavaHome 'bin\javac.exe'
 $jar=Join-Path $JavaHome 'bin\jar.exe'
-$loader=Join-Path $PSScriptRoot 'dist\legacycore-loader-0.4.0.jar'
+$loader=Join-Path $PSScriptRoot 'dist\legacycore-loader-0.5.0.jar'
 if(!(Test-Path $loader)){throw 'Build LegacyCore first.'}
-$dir=Join-Path $PSScriptRoot 'tools\lwjgl3'
+$dir=Join-Path $cacheRoot 'tools\lwjgl3'
 New-Item -ItemType Directory -Force $dir|Out-Null
 $jars=foreach($line in Get-Content 'docs\LWJGL3-SHA256.txt'){
     $name,$sha=$line -split ' '

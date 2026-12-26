@@ -4,8 +4,10 @@ $root=$PSScriptRoot
 $batch=Join-Path $root ('build\benchmark-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 $snapshot=Join-Path $batch 'snapshot'
 New-Item -ItemType Directory -Force $snapshot | Out-Null
-Copy-Item -LiteralPath "$root\instance\saves\New World" -Destination "$snapshot\world" -Recurse
-Copy-Item "$root\instance\options.txt" "$snapshot\options.txt"
+$sourceInstance=Join-Path $root 'instance'
+if(!(Test-Path (Join-Path $sourceInstance 'saves/New World'))){$sourceInstance=Join-Path (Split-Path $root) 'LegacyCore-0.4.0/instance'}
+Copy-Item -LiteralPath "$sourceInstance\saves\New World" -Destination "$snapshot\world" -Recurse
+Copy-Item "$sourceInstance\options.txt" "$snapshot\options.txt"
 $configs=@(
 @{Name='j25-l2-off';Legacy=$true;DisableOptimizations=$true},
 @{Name='j25-l3-off';DisableOptimizations=$true},

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 - Development baseline (unreleased)
+
+- Branch from the tested 0.4.0 LWJGL 3-only development build; keep the prior version independently runnable.
+- Reuse the pinned local developer/runtime dependency cache without copying previous game instances. version-specific build outputs are separate.
+- Defer Microsoft/Mojang approval-dependent sign-in and authenticated multiplayer verification until the application decision, before release. Continue strictly client-side measured performance and stability work.
+
 ## 0.4.0 - Modern runtime and independent launcher preview
 
 - Move the build and loader to Java 25 LTS; remove the Java 8/ECJ build fallback.

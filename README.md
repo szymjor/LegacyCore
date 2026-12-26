@@ -1,10 +1,16 @@
-# LegacyCore 0.4.0 (modern runtime preview)
+# LegacyCore 0.5.0 (development baseline)
 
 An independent experimental mod loader and performance framework for Minecraft Java Edition 1.8.9, built without Forge, Fabric, Mixin, or LaunchWrapper.
 
 LegacyCore does not contain Minecraft or its assets. This development preview includes experimental client-only optimizations and diagnostics; it does not yet claim a measured FPS improvement.
 
-## What's new in 0.4.0
+## 0.5.0 development scope
+
+Start from the verified LWJGL 3-only 0.4.0 baseline. Focus on measured client rendering/resource-lifetime improvements and stability. Authentication and authenticated multiplayer verification are deferred until the Mojang application decision; they remain mandatory before public release. The original dependency/protocol boundary is unchanged.
+
+This development tree has its own source, distribution, tests and local instance. It reuses the pinned tools/runtime cache in the sibling `LegacyCore-0.4.0/` rather than duplicating it. Previous worlds and private application settings are not migrated automatically. Historical reports in `docs/` refer to evidence under `LegacyCore-0.4.0/build/`. Use `cache-root.ps1` to resolve the shared development cache. For a fresh GitHub checkout, clone the `version/0.4.0` branch into the sibling `LegacyCore-0.4.0` folder, prepare its pinned local cache using your own authorized Minecraft installation, then build 0.5.0. No game files, credentials, or compiled distributions are included.
+
+## Inherited from 0.4.0
 
 - Java 25 LTS (Temurin 25.0.5.1+2), compiling the loader and bundled mods with Java 25 bytecode.
 - ASM 9.11.1 with a pinned SHA-256; the Java 8 compiler fallback is removed.
@@ -52,9 +58,9 @@ On a Ryzen 5 5600 and the Prism legacy Java 8u51 runtime, three separate warmed 
 
 ## Getting started (LegacyCore Launcher)
 
-1. Install the pinned JDK into `tools/jdk` using `install-jdk.ps1`, or place a Java 25 JDK there.
+1. Use the existing pinned JDK and LWJGL cache resolved by `cache-root.ps1`; see the portable build instructions.
 2. Build the loader using `build.ps1` and the compatibility agent using `build-compat.ps1`. Build the Rust launcher using Cargo from `launcher/`; copy the executable to `dist/legacycore-launcher.exe`.
-3. Run `dist/legacycore-launcher.exe` without arguments. The launcher imports the required libraries and assets from a local Minecraft 1.8.9 cache into `runtime/` (Prism is only a possible source for existing files). It uses the separate `instance/` folder and does not change the original installation.
+3. Run `dist/legacycore-launcher.exe` without arguments. The launcher imports the required libraries and assets from a local Minecraft 1.8.9 cache into `runtime/` (Prism is only a possible source for existing files). It uses the separate 0.5.0 `instance/` folder and does not change the previous version's worlds or original game installation.
 4. Select memory and optional optimizations. Extra Java 25 arguments are read from `jvm-args.txt` and validated before launch. Play locally and inspect `instance/launcher-logs/`. Each completed session records its backend and process exit status in `<timestamp>.exit.txt`; fatal JVM failures are directed to `<timestamp>.hs_err_pid<pid>.log` when HotSpot can generate a report.
 
 This preview supports Microsoft OAuth and verifies Minecraft Java entitlements and profiles. The newly registered application still requires Minecraft Services approval before authenticated multiplayer can be tested. The local development test mode is not a public-release authentication solution. The current launcher uses only LWJGL 3 and enables the narrow integrated-server shutdown guard. The original LAN shutdown issue reproduced on both graphics backends, and the guard passed the local regression matrix; back up valuable worlds and use the official authenticated launcher for Internet multiplayer until authenticated verification is complete. No credentials or game assets are bundled in releases.
@@ -130,7 +136,7 @@ Only install trusted JARs. Mods execute with your user privileges. The prototype
 4. Extend mappings and conflict detection.
 5. Validate LWJGL 3 visual/input parity, measure latency under controlled conditions and implement official account authentication.
 
-This workspace preserves 0.3.0 separately from the 0.4.0 preview.
+This workspace preserves 0.3.0 and the completed 0.4.0 development baseline separately from the active 0.5.0 project.
 
 ## Third-party software
 

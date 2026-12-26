@@ -1,10 +1,12 @@
-param([string]$CandidateDir=(Join-Path $PSScriptRoot 'tools\dependency-candidates'))
+param([string]$CandidateDir)
 $ErrorActionPreference='Stop'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
+if(!$CandidateDir){$CandidateDir=Join-Path $cacheRoot 'tools\dependency-candidates'}
 $root=$PSScriptRoot
-$jdk=(Get-ChildItem "$root\tools\jdk" -Directory | Select-Object -First 1).FullName
+$jdk=(Get-ChildItem "$cacheRoot\tools\jdk" -Directory | Select-Object -First 1).FullName
 $stage=Join-Path $root ('build\dependency-audit-'+(Get-Date -Format yyyyMMdd-HHmmss))
 New-Item -ItemType Directory -Force $stage|Out-Null
-$asm=Join-Path $root 'tools\asm-9.11.1.jar'
+$asm=Join-Path $cacheRoot 'tools\asm-9.11.1.jar'
 & "$jdk\bin\javac.exe" --release 25 -cp $asm -d $stage "$root\compat\tests\DependencyAudit.java"
 if($LASTEXITCODE){throw 'Dependency audit compilation failed'}
 foreach($line in Get-Content "$root\docs\DEPENDENCY-CANDIDATES-SHA256.txt"){
@@ -12,7 +14,7 @@ foreach($line in Get-Content "$root\docs\DEPENDENCY-CANDIDATES-SHA256.txt"){
     $path=Join-Path $CandidateDir (Split-Path $rel -Leaf)
     if((Get-FileHash $path -Algorithm SHA256).Hash -ne $hash){throw "Candidate hash mismatch: $rel"}
 }
-$base=@(Get-Content "$root\docs\CLIENT-LIBRARIES.txt" | Where-Object {$_ -and $_ -notmatch 'natives-windows'} | ForEach-Object {Join-Path "$root\runtime\libraries" $_})
+$base=@(Get-Content "$root\docs\CLIENT-LIBRARIES.txt" | Where-Object {$_ -and $_ -notmatch 'natives-windows'} | ForEach-Object {Join-Path "$cacheRoot\runtime\libraries" $_})
 $cases=@(
 @{Name='gson';Prefix='com/google/gson/';Exclude='[\\/]gson[\\/]2\.2\.4[\\/]';Pattern='^gson-'},
 @{Name='guava';Prefix='com/google/common/';Exclude='[\\/]guava[\\/]17\.0[\\/]';Pattern='^(guava|failureaccess)-'},

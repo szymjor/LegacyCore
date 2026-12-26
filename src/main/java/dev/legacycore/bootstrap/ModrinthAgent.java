@@ -79,7 +79,7 @@ public final class ModrinthAgent {
             LOG.info("Initialized "+d.id+" "+d.version);
         }
         ready.set(true);
-        LOG.info("LegacyCore 0.4.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
+        LOG.info("LegacyCore 0.5.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
     }
 }
 

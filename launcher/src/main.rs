@@ -17,8 +17,13 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 pub struct Options { pub root: PathBuf, pub source: PathBuf, pub memory: u32, pub optimized: bool, pub candidates: Candidates }
 fn root() -> Result<PathBuf> {
     let exe = env::current_exe()?;
-    exe.ancestors().skip(1).find(|p| p.join("docs/CLIENT-LIBRARIES.txt").is_file() && p.join("tools").is_dir())
+    exe.ancestors().skip(1).find(|p| p.join("docs/CLIENT-LIBRARIES.txt").is_file() && (p.join("launcher/Cargo.toml").is_file() || p.join("tools").is_dir()))
         .map(Path::to_path_buf).ok_or_else(|| "Place the launcher in the LegacyCore project dist folder.".into())
+}
+// Reuse the pinned development cache, not the previous version's game instance.
+fn cache_root(root: &Path) -> PathBuf {
+    if root.join("tools").is_dir() && root.join("runtime").is_dir(){return root.to_path_buf();}
+    root.parent().map(|p|p.join("LegacyCore-0.4.0")).unwrap_or_else(||root.to_path_buf())
 }
 fn default_source() -> PathBuf { env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join("PrismLauncher") }
 fn copy_missing(src: &Path, dst: &Path) -> Result<()> {
@@ -61,16 +66,17 @@ fn extract_natives(jar: &Path, natives: &Path) -> Result<()> {
     Ok(())
 }
 struct Prepared { java: PathBuf, loader: PathBuf, assets: PathBuf, natives: PathBuf, classpath: std::ffi::OsString, compat: PathBuf, log4j_compat: Option<PathBuf> }
-fn prepare(options: &Options) -> Result<Prepared> { prepare_at(options, &options.root.join("runtime")) }
+fn prepare(options: &Options) -> Result<Prepared> { prepare_at(options, &cache_root(&options.root).join("runtime")) }
 fn prepare_at(options: &Options, runtime: &Path) -> Result<Prepared> {
     let root=&options.root;
+    let cache=cache_root(root);
     let libs=runtime.join("libraries");
     let assets=runtime.join("assets");
     let natives=runtime.join("natives-lwjgl3");
     fs::create_dir_all(&natives)?;
-    let loader=root.join("dist/legacycore-loader-0.4.0.jar");
+    let loader=root.join("dist/legacycore-loader-0.5.0.jar");
     if !loader.is_file() { return Err("Build the LegacyCore loader first.".into()); }
-    let jdks: Vec<_>=fs::read_dir(root.join("tools/jdk"))?.filter_map(|e|e.ok()).map(|e|e.path().join("bin/java.exe")).filter(|p|p.is_file()).collect();
+    let jdks: Vec<_>=fs::read_dir(cache.join("tools/jdk"))?.filter_map(|e|e.ok()).map(|e|e.path().join("bin/java.exe")).filter(|p|p.is_file()).collect();
     if jdks.len()!=1 { return Err("Expected exactly one local Java 25 JDK under tools/jdk.".into()); }
     let java=jdks[0].clone();
     let version=Command::new(&java).arg("-version").creation_flags(CREATE_NO_WINDOW).output()?;
@@ -96,7 +102,7 @@ fn prepare_at(options: &Options, runtime: &Path) -> Result<Prepared> {
         if !agent.is_file(){return Err("Build the LWJGL 3 compatibility agent first.".into());}
         for line in LWJGL3_HASHES.lines().filter(|s|!s.trim().is_empty()) {
             let (name,hash)=line.split_once(' ').ok_or("Invalid LWJGL 3 manifest")?;
-            let path=root.join("tools/lwjgl3").join(name);
+            let path=cache.join("tools/lwjgl3").join(name);
             let digest=Sha256::digest(fs::read(&path).map_err(|e|format!("Missing LWJGL 3 artifact {}: {e}",path.display()))?);
             if digest.iter().map(|b|format!("{b:02x}")).collect::<String>()!=hash.trim().to_ascii_lowercase(){return Err(format!("LWJGL 3 artifact checksum mismatch: {name}").into());}
             cp.push(path);

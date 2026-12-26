@@ -4,9 +4,10 @@ param(
     [string]$DistDirectory
 )
 $ErrorActionPreference='Stop'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
 Set-Location $PSScriptRoot
 if (!$JavaHome) {
-    $localJdk = @(Get-ChildItem (Join-Path $PSScriptRoot 'tools\jdk') -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName 'bin\javac.exe') })
+    $localJdk = @(Get-ChildItem (Join-Path $cacheRoot 'tools\jdk') -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName 'bin\javac.exe') })
     if ($localJdk.Count -eq 1) { $JavaHome = $localJdk[0].FullName }
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -26,7 +27,7 @@ $mods=Join-Path $build 'test-game\legacycore-mods'
 $testclasses=Join-Path $build 'testclasses'
 $stage=Join-Path $build 'stage'
 $dist=if($DistDirectory){[IO.Path]::GetFullPath($DistDirectory)}else{Join-Path $PSScriptRoot 'dist'}
-$tools=Join-Path $PSScriptRoot 'tools'
+$tools=Join-Path $cacheRoot 'tools'
 foreach($p in @($classes,$ex,$metrics,$fixture,$mods,$testclasses,$stage,$dist,$tools)){New-Item -ItemType Directory -Force $p | Out-Null}
 function Get-Dependency([string]$name,[string]$url,[string]$sha) {
     $file=Join-Path $tools $name
@@ -55,7 +56,7 @@ function New-Jar([string]$target,[string]$directory) {
         }
     } finally {$archive.Dispose()}
 }
-$loader=Join-Path $dist 'legacycore-loader-0.4.0.jar'
+$loader=Join-Path $dist 'legacycore-loader-0.5.0.jar'
 Compile $classes $asm (Sources 'src\main\java')
 $depDir=Join-Path $stage 'asm'
 [IO.Compression.ZipFile]::ExtractToDirectory($asm,$depDir)

@@ -36,7 +36,7 @@ public final class Bootstrap {
         if (Boolean.getBoolean("legacycore.guardIntegratedShutdown")) loader.register(new IntegratedShutdownTransformer());
         loader.register(new ClientHooksTransformer());
         Thread.currentThread().setContextClassLoader(loader);
-        LOG.info("LegacyCore 0.4.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
+        LOG.info("LegacyCore 0.5.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
         for(ModDescriptor d:list) {
             final Path dir=gameDir;
             Class<?> type=Class.forName(d.entry,true,loader);

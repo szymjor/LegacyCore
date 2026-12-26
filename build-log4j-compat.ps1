@@ -1,12 +1,13 @@
 param([string]$OutputJar=(Join-Path $PSScriptRoot 'dist/legacycore-log4j-compat.jar'))
 $ErrorActionPreference='Stop'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
 $root=$PSScriptRoot
-$jdk=(Get-ChildItem "$root/tools/jdk" -Directory | Select-Object -First 1).FullName
-$asm=Join-Path $root 'tools/asm-9.11.1.jar'
+$jdk=(Get-ChildItem "$cacheRoot/tools/jdk" -Directory | Select-Object -First 1).FullName
+$asm=Join-Path $cacheRoot 'tools/asm-9.11.1.jar'
 if((Get-FileHash $asm).Hash -ne 'AE4E6E10D59D0A1500317764B21881AD883F8550E33C66E6142F7032C6FB566C'){throw 'ASM checksum mismatch'}
 $jars=foreach($name in @('log4j-api-2.26.1.jar','log4j-core-2.26.1.jar')){
     $hash,$rel=(Get-Content "$root/docs/DEPENDENCY-CANDIDATES-SHA256.txt"|Where-Object {$_ -like "*/$name"}) -split ' ',2
-    $file=Join-Path "$root/tools/dependency-candidates" $name
+    $file=Join-Path "$cacheRoot/tools/dependency-candidates" $name
     if(!$hash -or (Get-FileHash $file).Hash -ne $hash){throw "Candidate checksum mismatch: $name"}
     $file
 }

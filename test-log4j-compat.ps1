@@ -1,14 +1,15 @@
 $ErrorActionPreference='Stop'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
 $root=$PSScriptRoot
-$jdk=(Get-ChildItem "$root/tools/jdk" -Directory | Select-Object -First 1).FullName
+$jdk=(Get-ChildItem "$cacheRoot/tools/jdk" -Directory | Select-Object -First 1).FullName
 $stage=Join-Path $root ('build/log4j-probe-'+(Get-Date -Format yyyyMMdd-HHmmss))
 $classes=Join-Path $stage 'classes'
 New-Item -ItemType Directory -Force $classes|Out-Null
-$base=@(Get-Content "$root/docs/CLIENT-LIBRARIES.txt"|Where-Object {$_ -match 'authlib/|minecraft-1.8.9-client|log4j/'}|ForEach-Object {Join-Path "$root/runtime/libraries" $_})
+$base=@(Get-Content "$root/docs/CLIENT-LIBRARIES.txt"|Where-Object {$_ -match 'authlib/|minecraft-1.8.9-client|log4j/'}|ForEach-Object {Join-Path "$cacheRoot/runtime/libraries" $_})
 $modern=@($base|Where-Object {$_ -notmatch '[\\/]log4j[\\/]'} )
 foreach($name in @('log4j-api-2.26.1.jar','log4j-core-2.26.1.jar')){
     $hash,$rel=(Get-Content "$root/docs/DEPENDENCY-CANDIDATES-SHA256.txt"|Where-Object {$_ -like "*/$name"}) -split ' ',2
-    $file=Join-Path "$root/tools/dependency-candidates" $name
+    $file=Join-Path "$cacheRoot/tools/dependency-candidates" $name
     if(!$hash -or (Get-FileHash $file).Hash -ne $hash){throw "Candidate checksum mismatch: $name"}
     $modern+=$file
 }

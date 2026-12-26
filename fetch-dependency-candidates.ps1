@@ -1,6 +1,7 @@
 $ErrorActionPreference='Stop'
+$cacheRoot=& (Join-Path $PSScriptRoot 'cache-root.ps1')
 $root=$PSScriptRoot
-$dir=Join-Path $root 'tools\dependency-candidates'
+$dir=Join-Path $cacheRoot 'tools\dependency-candidates'
 New-Item -ItemType Directory -Force $dir|Out-Null
 foreach($line in Get-Content "$root\docs\DEPENDENCY-CANDIDATES-SHA256.txt"){
     $hash,$rel=$line -split ' ',2

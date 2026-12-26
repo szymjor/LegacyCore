@@ -2,6 +2,8 @@
 
 ## Multiplayer compatibility is a release requirement
 
+- User decision 2026-12-26: defer sign-in and authenticated multiplayer work until Mojang responds. Do not retry approval or sign-in during ordinary 0.5.0 client optimization work. Keep static compatibility checks and the public-release gate; use only isolated local tests meanwhile.
+
 - Keep Minecraft Java Edition 1.8.9 protocol 47, vanilla packet encodings,
   handshake, login, encryption, compression, authentication, session/ownership
   validation, resource-pack protocol, and server-facing behavior unchanged.

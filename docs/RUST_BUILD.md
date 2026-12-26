@@ -1,22 +1,10 @@
-# Building the Rust launcher with the portable development toolchain
+# Building the Rust launcher (0.5.0)
 
-The launcher itself is a Windows executable written entirely in Rust and does not invoke PowerShell. PowerShell is used here only to set compiler environment variables.
-
-This workspace has Rust 1.101.0 (stable, Windows GNU) installed under `tools/rustup`, with a local Cargo home. LLVM-MinGW 20261215 supplies `dlltool.exe`; the compiler uses the Rust distribution's self-contained LLD linker.
+The native Windows launcher is written in Rust. From the 0.5.0 project root:
 
 ```powershell
-$root = (Get-Location).Path # from LegacyCore-0.4.0
-$env:RUSTUP_HOME = Join-Path $root 'tools\rustup'
-$env:CARGO_HOME = Join-Path $root 'tools\cargo'
-$env:PATH = (Join-Path $root 'tools\llvm-mingw\llvm-mingw-20261215-ucrt-x86_64\bin') + ';' + $env:PATH
-$env:RUSTFLAGS = '-C linker=rust-lld -C linker-flavor=ld.lld -C link-self-contained=yes'
-$rustup = Join-Path $env:CARGO_HOME 'bin\rustup.exe'
-Set-Location launcher
-& $rustup run stable-x86_64-pc-windows-gnu cargo test --locked
-& $rustup run stable-x86_64-pc-windows-gnu cargo build --release --locked
-Copy-Item target/release/legacycore-launcher.exe ../dist/ -Force
+.\build.ps1
+.\build-launcher.ps1
 ```
 
-A normal preinstalled Windows MSVC Rust toolchain may use `cargo build --release --locked` without these environment variables. The portable toolchain is a development convenience; no compiler is required to run the prebuilt EXE.
-
-The LLVM-MinGW archive was downloaded from the upstream 20261215 GitHub release and validated with SHA-256 `3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797`.
+The portable build script resolves the existing pinned tools/runtime cache with `cache-root.ps1`, uses the Rust distribution's self-contained Windows GNU linker and the matching LLVM dlltool, builds with the locked offline Cargo dependency set, runs the Rust unit tests, and copies the verified executable into the current version's `dist/`. `-SkipTests` is for an already-tested unchanged build only, not a release. The shared Cargo build cache is reusable and may contain output from either development version; the archived 0.4.0 distribution is never overwritten by the 0.5.0 build. The current version's executable, loader, tests, and game instance are independent. No compiler is needed to run the prebuilt EXE.

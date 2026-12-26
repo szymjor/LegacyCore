@@ -100,7 +100,7 @@ trait Transport{fn request(&self,host:&str,path:&str,body:Option<(&str,&str)>,be
 struct Https;
 impl Transport for Https{
     fn request(&self,host:&str,path:&str,body:Option<(&str,&str)>,bearer:Option<&str>)->Result<(u32,Value)>{unsafe{
-        let session=Handle::new(WinHttpOpen(wide("LegacyCore/0.4.0").as_ptr(),WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,null(),null(),0))?;
+        let session=Handle::new(WinHttpOpen(wide("LegacyCore/0.5.0").as_ptr(),WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,null(),null(),0))?;
         let check=|ok:i32|->Result<()>{if ok==0{Err("Windows HTTPS request failed; check your connection.".into())}else{Ok(())}};
         check(WinHttpSetTimeouts(session.0,15000,15000,15000,30000))?;
         let conn=Handle::new(WinHttpConnect(session.0,wide(host).as_ptr(),443,0))?;

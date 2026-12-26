@@ -28,7 +28,7 @@ impl Candidates {
         for (enabled, relative) in [(self.gson, GSON), (self.jna, JNA), (self.jna, PLATFORM), (self.log4j, "org/apache/logging/log4j/log4j-api/2.26.1/log4j-api-2.26.1.jar"), (self.log4j, "org/apache/logging/log4j/log4j-core/2.26.1/log4j-core-2.26.1.jar")] {
             if enabled {
                 let name = relative.rsplit('/').next().ok_or("Invalid candidate path")?;
-                let path = root.join("tools/dependency-candidates").join(name);
+                let path = crate::cache_root(root).join("tools/dependency-candidates").join(name);
                 verify_pinned_jar(&path, relative, HASHES)?;
                 paths.push(path);
             }
@@ -68,7 +68,7 @@ mod tests {
     fn prepared_classpath_has_exactly_one_version_per_library() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
         for gson in [false, true] { for jna in [false, true] { for log4j in [false, true] {
-            let options = crate::Options {root: root.clone(), source: root.join("runtime"), memory: 4096,
+            let options = crate::Options {root: root.clone(), source: crate::cache_root(&root).join("runtime"), memory: 4096,
                 optimized: false, candidates: Candidates {gson, jna, log4j}};
             let prepared = crate::prepare(&options).unwrap();
             let names: Vec<_> = std::env::split_paths(&prepared.classpath).map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn rejects_wrong_artifact_and_missing_pin() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let path = root.join("tools/dependency-candidates/gson-2.15.0.jar");
+        let path = crate::cache_root(root).join("tools/dependency-candidates/gson-2.15.0.jar");
         assert!(verify_pinned_jar(&path, JNA, HASHES).is_err());
         assert!(verify_pinned_jar(&path, GSON, "").is_err());
     }
