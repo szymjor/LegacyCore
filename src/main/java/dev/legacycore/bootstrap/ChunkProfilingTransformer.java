@@ -20,7 +20,7 @@ final class ChunkProfilingTransformer implements ClassTransformer {
         try {
             ClassReader reader = new ClassReader(input);
             ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
-            final int[] found = {0, 0, 0, 0};
+            final int[] found = {0, 0, 0, 0, 0};
             reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
                 @Override public MethodVisitor visitMethod(int access, String method, String desc,
                         String signature, String[] exceptions) {
@@ -36,7 +36,7 @@ final class ChunkProfilingTransformer implements ClassTransformer {
                         desc, signature, exceptions);
                 }
             }, 0);
-            if (chunk ? found[0] != 1 || found[1] != 1 : found[2] != 1 || found[3] != 1) return null;
+            if (chunk ? found[0] != 1 || found[1] != 1 : found[2] != 1 || found[3] != 1 || found[4] != 1) return null;
             byte[] result = writer.toByteArray();
             LOG.info("Installed chunk profiling in " + name);
             return result;
@@ -54,12 +54,14 @@ final class ChunkProfilingTransformer implements ClassTransformer {
         if (!chunk && "a".equals(method)) {
             if ("(Lbfd;ILbht;)V".equals(desc)) return 2;
             if ("(Lbfd;Lbmt;)V".equals(desc)) return 3;
+            if ("(J)Z".equals(desc)) return 4;
         }
         return -1;
     }
 
     private static void writeWrapper(MethodVisitor mv, String owner, String original, String desc, int phase) {
         Type[] arguments = Type.getArgumentTypes(desc);
+        Type result = Type.getReturnType(desc);
         int timerSlot = 1;
         for (Type argument : arguments) timerSlot += argument.getSize();
         mv.visitCode();
@@ -72,11 +74,15 @@ final class ChunkProfilingTransformer implements ClassTransformer {
             slot += argument.getSize();
         }
         mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, original, desc, false);
+        int resultSlot = timerSlot + 2;
+        if (result.getSort() != Type.VOID) mv.visitVarInsn(result.getOpcode(Opcodes.ISTORE), resultSlot);
         mv.visitLdcInsn(phase);
         mv.visitVarInsn(Opcodes.LLOAD, timerSlot);
         mv.visitMethodInsn(Opcodes.INVOKESTATIC, "dev/legacycore/bootstrap/ChunkProfiler", "record", "(IJ)V", false);
-        mv.visitInsn(Opcodes.RETURN);
+        if (result.getSort() != Type.VOID) mv.visitVarInsn(result.getOpcode(Opcodes.ILOAD), resultSlot);
+        mv.visitInsn(result.getOpcode(Opcodes.IRETURN));
         mv.visitMaxs(0, 0);
         mv.visitEnd();
     }
 }
+

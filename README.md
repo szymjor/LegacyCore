@@ -23,7 +23,7 @@ Frame metrics now report hitch counts, used Java heap and GC count/time deltas (
 Both modules are disabled by default and independent from the world transition GC patch.
 
 - `-Dlegacycore.fontWidthCache=true` - bounded cache of exact vanilla string widths (1024 direct-mapped slots per calling thread, one renderer at a time; strings 8-128 characters). It preserves formatting and Unicode width results by calling the original implementation on misses. Resource reload and Unicode/bidi setting changes invalidate the cache. Subclass instances bypass it. Test repeated HUD/chat text, resource reloads and language settings before claiming a benefit.
-- `-Dlegacycore.profileChunks=true` - every two seconds, report completed client rebuild, transparency resort, display-list upload and VBO upload calls, with counts and elapsed totals/means/maxima. Worker activities may overlap; totals are not main-thread stalls or GPU timings. Failed calls are not included. Scheduling, work contents, and render order are unchanged. Turn profiling off for final throughput comparisons.
+- `-Dlegacycore.profileChunks=true` - every two seconds, report completed client rebuild, transparency resort, display-list upload, VBO upload and dispatcher upload-drain calls, grouped by the client frame thread, other threads, or unclassified before the first frame. Includes counts, elapsed totals/means/maxima, and cumulative counts of calls taking at least 2, 8 and 16 ms. Upload-drain time includes nested uploads; other threads can overlap. Do not sum overlapping stages or interpret elapsed totals as GPU timings. Failed calls are not included. Scheduling, work contents, and render order are unchanged. Turn profiling off for final throughput comparisons. For diagnostic A/B runs, keep the same world, route, render distance and options; compare the native Use VBOs setting OFF and ON. LegacyCore does not change it automatically.
 
 Both modules check vanilla class fingerprints and skip unknown variants. Local Java 8 tests verify real client class definitions, exact string-width parity on synthetic glyph tables, cache hits/invalidation/collisions, and chunk wrapper installation. Actual interactive rendering and overhead still need measurement.
 ## Getting started (Prism Launcher)
@@ -116,3 +116,4 @@ The `main` branch remains the 0.1.1 baseline while development continues on `dev
 ## Third-party software
 
 ASM 9.7.1 is included in the loader under its BSD-3-Clause license. See [third-party/ASM-LICENSE.txt](third-party/ASM-LICENSE.txt). Eclipse ECJ is an optional build-only tool and is not included in the loader. No project-wide license has been selected yet.
+

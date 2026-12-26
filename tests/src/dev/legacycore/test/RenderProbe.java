@@ -65,6 +65,9 @@ public final class RenderProbe {
         chunk.getDeclaredMethod("legacycore$chunkWork1", float.class, float.class, float.class, generator);
         dispatcher.getDeclaredMethod("legacycore$chunkWork2", buffer, int.class, chunk);
         dispatcher.getDeclaredMethod("legacycore$chunkWork3", buffer, vertex);
+        if (dispatcher.getDeclaredMethod("legacycore$chunkWork4", long.class).getReturnType() != boolean.class ||
+            dispatcher.getDeclaredMethod("a", long.class).getReturnType() != boolean.class)
+            throw new AssertionError("Upload drain must preserve boolean return type");
         System.out.println("PASS: genuine client font width parity and chunk profiling wrappers");
     }
 
@@ -87,3 +90,4 @@ public final class RenderProbe {
         if (!expected.equals(actual)) throw new AssertionError("Width mismatch: " + input);
     }
 }
+

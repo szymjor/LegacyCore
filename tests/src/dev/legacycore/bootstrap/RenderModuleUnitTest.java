@@ -23,8 +23,19 @@ public final class RenderModuleUnitTest {
         ChunkProfiler.Counter counter = new ChunkProfiler.Counter();
         counter.add(15);
         counter.add(30);
-        if (!Arrays.equals(counter.drain(), new long[]{2,45,30}) ||
-            !Arrays.equals(counter.drain(), new long[]{0,0,0})) throw new AssertionError("Counter aggregation");
+        if (!Arrays.equals(counter.drain(), new long[]{2,45,30,0,0,0}) ||
+            !Arrays.equals(counter.drain(), new long[]{0,0,0,0,0,0})) throw new AssertionError("Counter aggregation");
+        counter.add(1_999_999);
+        counter.add(2_000_000);
+        counter.add(8_000_000);
+        counter.add(16_000_000);
+        if (!Arrays.equals(counter.drain(), new long[]{4,27_999_999,16_000_000,3,2,1}))
+            throw new AssertionError("Slow-call thresholds");
+        Thread current = Thread.currentThread();
+        Thread sameName = new Thread(current.getName());
+        if (ChunkProfiler.group(current, null) != 2 || ChunkProfiler.group(current, current) != 0 ||
+            ChunkProfiler.group(sameName, current) != 1) throw new AssertionError("Thread classification");
         System.out.println("PASS: bounded cache collision, owner, invalidation and chunk aggregation");
     }
 }
+
