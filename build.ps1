@@ -88,6 +88,7 @@ $cp="$loader;$fixture"
 $game=Split-Path $mods
 & $java '-Dlegacycore.gameMain=net.minecraft.test.Fixture' -cp $cp dev.legacycore.bootstrap.Bootstrap --gameDir $game sentinel; Check
 & $java "-javaagent:$loader=$game" -cp $fixture net.minecraft.test.Fixture --gameDir $game sentinel; Check
+& $java -cp "$loader;$testclasses" dev.legacycore.bootstrap.RenderModuleUnitTest; Check
 if($java8) {
     & $java8 "-javaagent:$loader=$game" -Xverify:all -cp $fixture net.minecraft.test.Fixture --gameDir $game sentinel; Check
     Write-Host "PASS: Java 8 agent compatibility"
@@ -114,6 +115,7 @@ if($PrismLibraries) {
     $probeCp=(@($testclasses,$gameJar)+$libs) -join [IO.Path]::PathSeparator
     & $java8 "-javaagent:$loader=$probeGame" -Xverify:all -cp $probeCp dev.legacycore.test.ClientClassProbe; Check
     & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.skipWorldTransitionGc=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.WorldGcProbe; Check
+    & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.fontWidthCache=true' '-Dlegacycore.profileChunks=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.RenderProbe; Check
 }
 function Expect-Failure([string]$pattern) {
     $prev=$ErrorActionPreference; $ErrorActionPreference='Continue'

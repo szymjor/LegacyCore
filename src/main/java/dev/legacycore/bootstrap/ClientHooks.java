@@ -7,6 +7,7 @@ import dev.legacycore.api.FrameEvent;
 public final class ClientHooks {
     private static volatile SimpleEventBus bus;
     private static long lastFrame;
+    private static final boolean PROFILE_CHUNKS = Boolean.getBoolean("legacycore.profileChunks");
     private ClientHooks() {}
 
     static void install(SimpleEventBus events) {
@@ -20,6 +21,7 @@ public final class ClientHooks {
     }
 
     public static void onFrameStart() {
+        if (PROFILE_CHUNKS) ChunkProfiler.reportIfDue();
         SimpleEventBus events = bus;
         if (events == null || !events.hasListeners(FrameEvent.class)) {
             lastFrame = 0;

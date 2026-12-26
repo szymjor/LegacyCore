@@ -4,7 +4,7 @@
 
 LegacyCore targets the unmodified Minecraft Java Edition 1.8.9 client and ordinary protocol-47 multiplayer servers. This is a research-backed candidate backlog, not a claim that every historical bug is covered or that every candidate is present in the vanilla client. Community fixes often target Forge, OptiFine or other versions as well. Confirm each candidate against the actual 1.8.9 bytecode and a reproducible test before implementing it. External projects are research references, not source-code imports.
 
-Status: proposed backlog. LC-05 and LC-06 have initial experimental implementations in 0.3.0; controlled interactive validation remains pending. Priority is based on user-visible impact, client isolation, regression risk and testability, not on unmeasured FPS promises.
+Status: proposed backlog. LC-05, LC-06, LC-13 and LC-15 have initial experimental implementations in 0.3.0; controlled interactive validation remains pending. Priority is based on user-visible impact, client isolation, regression risk and testability, not on unmeasured FPS promises.
 
 ## P0 - Safety and boundaries
 

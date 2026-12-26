@@ -24,6 +24,8 @@ public final class ModrinthAgent {
         final SimpleEventBus events=new SimpleEventBus();
         ClientHooks.install(events);
         if (Boolean.getBoolean("legacycore.skipWorldTransitionGc")) transformers.add(new WorldTransitionGcTransformer());
+        if (Boolean.getBoolean("legacycore.fontWidthCache")) transformers.add(new FontWidthTransformer());
+        if (Boolean.getBoolean("legacycore.profileChunks")) transformers.add(new ChunkProfilingTransformer());
         transformers.add(new ClientHooksTransformer());
         final java.util.concurrent.atomic.AtomicBoolean ready=new java.util.concurrent.atomic.AtomicBoolean();
         instrumentation.addTransformer(new ClassFileTransformer() {

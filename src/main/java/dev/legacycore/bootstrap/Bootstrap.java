@@ -28,6 +28,8 @@ public final class Bootstrap {
         SimpleEventBus events=new SimpleEventBus();
         ClientHooks.install(events);
         if (Boolean.getBoolean("legacycore.skipWorldTransitionGc")) loader.register(new WorldTransitionGcTransformer());
+        if (Boolean.getBoolean("legacycore.fontWidthCache")) loader.register(new FontWidthTransformer());
+        if (Boolean.getBoolean("legacycore.profileChunks")) loader.register(new ChunkProfilingTransformer());
         loader.register(new ClientHooksTransformer());
         Thread.currentThread().setContextClassLoader(loader);
         LOG.info("LegacyCore 0.3.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");

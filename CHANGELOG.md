@@ -5,6 +5,8 @@
 - Add an opt-in, fingerprint-gated client world-transition GC patch. Only one verified explicit GC call is omitted.
 - Extend frame metrics with hitch counts, used heap and garbage collector activity.
 - Add a local vanilla-client patch regression test.
+- Add independent, opt-in font width caching and client chunk work diagnostics.
+- Verify actual font width parity and bytecode wrappers against the local vanilla client.
 - No changes to gameplay, packet handling or integrated-server simulation. Runtime and multiplayer A/B testing remain pending.
 
 ## 0.2.0 - Development preview
