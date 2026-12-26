@@ -106,3 +106,17 @@ Version grouping is provisional. No speedup is promised until a controlled compa
 
 These references document existing approaches and reported issues; they do not prove that a particular fix is needed or suitable for LegacyCore.
 
+
+## Java 25 and LWJGL 3 migration revalidation
+
+| Area | Status after migration |
+| --- | --- |
+| Java 8-specific GC/JVM flags (LC-01, P4) | Retire old flags; verify Java 25 configuration. Audit logging dependencies separately. |
+| LWJGL 2 native display, input and OpenAL internals | Backend-specific work may be obsolete on LWJGL 3, but remains relevant to the LWJGL 2 fallback. Validate actual behavior rather than carrying fixes over automatically. |
+| World-transition GC (LC-06) | Rebenchmark under Java 25 with the patch independently disabled/enabled. Do not equate omission of explicit GC with a save-crash fix. |
+| Font width, model facing, visibility queue and chunk work (LC-13, LC-15, LC-17) | Minecraft-side logic remains unchanged by the migration. Retain opt-in switches and run correctness and performance checks on both backends. |
+| Texture, resource-pack and VBO lifecycle (LC-07 through LC-12, LC-18, LC-30) | Still pending client-level investigation; newer bindings do not manage Minecraft-owned resources automatically. |
+| Other game renderer, GUI, settings and audio issues (LC-16, LC-19 through LC-29, LC-31 through LC-35) | Continue applicability review; do not assume an old report applies to the new backend. |
+| Networking and logging dependencies | Local library manifest still contains Netty 4.0.23.Final, Guava 17.0, Gson 2.2.4, JNA 3.4.0 and fixed Log4j 2.0-beta9 artifacts. Audit compatibility and security before selectively updating; do not change multiplayer protocol behavior. |
+
+Post-migration performance matrix: Java 25 + LWJGL 2/3, each with the optimization bundle off/on; compare to the prior Java runtime if available with identical client, save, settings, route and instrumentation. Separate uncapped throughput from 120 Hz pacing. Prioritize Save and Quit, LAN disconnect and repeated world transitions before performance acceptance.

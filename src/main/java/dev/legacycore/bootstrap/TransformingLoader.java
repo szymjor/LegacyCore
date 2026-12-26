@@ -68,11 +68,11 @@ final class TransformingLoader extends URLClassLoader {
                 // Modified classes no longer claim the original signer identity.
                 if (dot >= 0) {
                     String pkg = name.substring(0, dot);
-                    if (getPackage(pkg) == null) {
+                    if (getDefinedPackage(pkg) == null) {
                         Manifest manifest = jar.getManifest();
                         if (manifest == null) definePackage(pkg,null,null,null,null,null,null,null);
                         else definePackage(pkg,manifest,source);
-                    } else if (getPackage(pkg).isSealed() && !getPackage(pkg).isSealed(source)) {
+                    } else if (getDefinedPackage(pkg).isSealed() && !getDefinedPackage(pkg).isSealed(source)) {
                         throw new SecurityException("Package seal mismatch: " + pkg);
                     }
                 }
@@ -81,3 +81,4 @@ final class TransformingLoader extends URLClassLoader {
         } catch (Exception e) { throw new ClassNotFoundException("Transformation failed for "+name,e); }
     }
 }
+

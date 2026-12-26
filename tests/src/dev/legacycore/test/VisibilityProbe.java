@@ -90,7 +90,7 @@ public final class VisibilityProbe {
         java.lang.reflect.Constructor<?> ctor = graph.getConstructor();
         int checksum = 0;
         long allocated = 0, started = 0;
-        long thread = Thread.currentThread().getId();
+        long thread = Thread.currentThread().threadId();
         int warmup = 300, count = 600;
         for (int i = 0; i < warmup + count; i++) {
             if (i == warmup) {
@@ -120,4 +120,5 @@ public final class VisibilityProbe {
             throw new AssertionError("Facing snapshot differs from vanilla enum");
     }
 }
+
 

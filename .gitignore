@@ -20,3 +20,11 @@ launcher_accounts.json
 *.iml
 .DS_Store
 Thumbs.db
+
+runtime/
+instance/
+
+launcher/target/
+instance-online/
+msa-client-id.txt
+instance-candidates-*/

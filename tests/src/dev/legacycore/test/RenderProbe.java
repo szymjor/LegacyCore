@@ -69,6 +69,38 @@ public final class RenderProbe {
             dispatcher.getDeclaredMethod("a", long.class).getReturnType() != boolean.class)
             throw new AssertionError("Upload drain must preserve boolean return type");
         System.out.println("PASS: genuine client font width parity and chunk profiling wrappers");
+        if(Boolean.getBoolean("legacycore.benchmarkFont"))benchmark(cached,uncached,first);
+    }
+
+    private static void benchmark(Method cached,Method uncached,Object renderer)throws Exception{
+        var lookup=java.lang.invoke.MethodHandles.lookup();
+        var type=java.lang.invoke.MethodType.methodType(int.class,Object.class,String.class);
+        var fast=lookup.unreflect(cached).asType(type);
+        var plain=lookup.unreflect(uncached).asType(type);
+        String[] repeated=new String[64],unique=new String[8192];
+        for(int i=0;i<repeated.length;i++)repeated[i]="Scoreboard label number "+i;
+        for(int i=0;i<unique.length;i++)unique[i]="Distinct chat and interface message "+i;
+        try{
+            for(String[] data:new String[][]{repeated,unique}){
+                String name=data==repeated?"repeated":"high-cardinality";
+                for(int round=0;round<3;round++){
+                    if(round%2==0){
+                        measureFont(name,round,"plain",plain,renderer,data);
+                        measureFont(name,round,"cached",fast,renderer,data);
+                    }else{
+                        measureFont(name,round,"cached",fast,renderer,data);
+                        measureFont(name,round,"plain",plain,renderer,data);
+                    }
+                }
+            }
+        }catch(Throwable failure){throw new IllegalStateException(failure);}
+    }
+    private static void measureFont(String mode,int round,String variant,java.lang.invoke.MethodHandle fn,Object renderer,String[] texts)throws Throwable{
+        int checksum=0;int mask=texts.length-1;
+        for(int i=0;i<100_000;i++)checksum+=(int)fn.invokeExact(renderer,texts[i&mask]);
+        long start=System.nanoTime();
+        for(int i=0;i<500_000;i++)checksum+=(int)fn.invokeExact(renderer,texts[i&mask]);
+        System.out.printf(java.util.Locale.ROOT,"FONT BENCHMARK: %s %d %s %.1f ns/op checksum %d%n",mode,round+1,variant,(System.nanoTime()-start)/500_000.0,checksum);
     }
 
     private static void setup(Class<?> font, Object renderer, int base) throws Exception {
@@ -90,4 +122,5 @@ public final class RenderProbe {
         if (!expected.equals(actual)) throw new AssertionError("Width mismatch: " + input);
     }
 }
+
 

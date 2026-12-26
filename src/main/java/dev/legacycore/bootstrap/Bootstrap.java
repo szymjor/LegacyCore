@@ -32,9 +32,11 @@ public final class Bootstrap {
         if (Boolean.getBoolean("legacycore.profileChunks")) loader.register(new ChunkProfilingTransformer());
         if (ClientOptimizationOptions.enabled("chunkVisibilityQueue")) loader.register(new ChunkVisibilityTransformer());
         if (ClientOptimizationOptions.enabled("renderFacingCache")) loader.register(new RenderFacingTransformer());
+        if (Boolean.getBoolean("legacycore.releaseMapTextures")) loader.register(new MapTextureTransformer());
+        if (Boolean.getBoolean("legacycore.guardIntegratedShutdown")) loader.register(new IntegratedShutdownTransformer());
         loader.register(new ClientHooksTransformer());
         Thread.currentThread().setContextClassLoader(loader);
-        LOG.info("LegacyCore 0.3.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
+        LOG.info("LegacyCore 0.4.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
         for(ModDescriptor d:list) {
             final Path dir=gameDir;
             Class<?> type=Class.forName(d.entry,true,loader);

@@ -28,6 +28,8 @@ public final class ModrinthAgent {
         if (Boolean.getBoolean("legacycore.profileChunks")) transformers.add(new ChunkProfilingTransformer());
         if (ClientOptimizationOptions.enabled("chunkVisibilityQueue")) transformers.add(new ChunkVisibilityTransformer());
         if (ClientOptimizationOptions.enabled("renderFacingCache")) transformers.add(new RenderFacingTransformer());
+        if (Boolean.getBoolean("legacycore.releaseMapTextures")) transformers.add(new MapTextureTransformer());
+        if (Boolean.getBoolean("legacycore.guardIntegratedShutdown")) transformers.add(new IntegratedShutdownTransformer());
         transformers.add(new ClientHooksTransformer());
         final java.util.concurrent.atomic.AtomicBoolean ready=new java.util.concurrent.atomic.AtomicBoolean();
         instrumentation.addTransformer(new ClassFileTransformer() {
@@ -77,7 +79,7 @@ public final class ModrinthAgent {
             LOG.info("Initialized "+d.id+" "+d.version);
         }
         ready.set(true);
-        LOG.info("LegacyCore 0.3.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
+        LOG.info("LegacyCore 0.4.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
     }
 }
 

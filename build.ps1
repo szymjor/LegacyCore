@@ -1,16 +1,22 @@
 param(
     [string]$JavaHome=$env:JAVA_HOME,
-    [string]$Java8Home,
-    [switch]$UseEcj,
-    [string]$PrismLibraries
+    [string]$PrismLibraries,
+    [string]$DistDirectory
 )
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
+if (!$JavaHome) {
+    $localJdk = @(Get-ChildItem (Join-Path $PSScriptRoot 'tools\jdk') -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName 'bin\javac.exe') })
+    if ($localJdk.Count -eq 1) { $JavaHome = $localJdk[0].FullName }
+}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $java=if($JavaHome){Join-Path $JavaHome 'bin\java.exe'}else{'java'}
 $javac=if($JavaHome){Join-Path $JavaHome 'bin\javac.exe'}else{'javac'}
-$java8=if($Java8Home){Join-Path $Java8Home 'bin\java.exe'}else{$env:LEGACYCORE_TEST_JAVA8}
 function Check { if($LASTEXITCODE -ne 0){throw "Java tool exited $LASTEXITCODE"} }
+$version = & $javac -version 2>&1 | Out-String
+Check
+if ($version -notmatch 'javac (25)(\.|\s|$)') { throw "JDK 25 is required; found $version" }
+Write-Host $version.Trim()
 $build=Join-Path $PSScriptRoot ('build\run-'+[Guid]::NewGuid().ToString('N'))
 $classes=Join-Path $build 'classes'
 $ex=Join-Path $build 'example'
@@ -19,7 +25,7 @@ $fixture=Join-Path $build 'fixture'
 $mods=Join-Path $build 'test-game\legacycore-mods'
 $testclasses=Join-Path $build 'testclasses'
 $stage=Join-Path $build 'stage'
-$dist=Join-Path $PSScriptRoot 'dist'
+$dist=if($DistDirectory){[IO.Path]::GetFullPath($DistDirectory)}else{Join-Path $PSScriptRoot 'dist'}
 $tools=Join-Path $PSScriptRoot 'tools'
 foreach($p in @($classes,$ex,$metrics,$fixture,$mods,$testclasses,$stage,$dist,$tools)){New-Item -ItemType Directory -Force $p | Out-Null}
 function Get-Dependency([string]$name,[string]$url,[string]$sha) {
@@ -28,19 +34,11 @@ function Get-Dependency([string]$name,[string]$url,[string]$sha) {
     if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $sha){throw "Dependency checksum mismatch: $name"}
     return $file
 }
-$asm=Get-Dependency 'asm-9.7.1.jar' 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar' '8CADD43AC5EB6D09DE05FAECCA38B917A040BB9139C7EDEB4CC81C740B713281'
-if($UseEcj) {
-    if(!$Java8Home){throw '-UseEcj requires -Java8Home (Java 8 runtime for the boot classpath).'}
-    $ecj=Get-Dependency 'ecj-3.38.0.jar' 'https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar' '97C566B120009C203A2FC8B291F4A9ADBC171CF1CCB70F06F6B4E1828C00CE8E'
-    $rt=Join-Path $Java8Home 'lib\rt.jar'
-    if(!(Test-Path -LiteralPath $rt)){ $rt=Join-Path $Java8Home 'jre\lib\rt.jar' }
-    if(!(Test-Path -LiteralPath $rt)){throw 'Java 8 rt.jar not found'}
-}
+$asm=Get-Dependency 'asm-9.11.1.jar' 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.11.1/asm-9.11.1.jar' 'AE4E6E10D59D0A1500317764B21881AD883F8550E33C66E6142F7032C6FB566C'
 function Compile([string]$output,[string]$cp,[string[]]$sources) {
     $options=@('-encoding','UTF-8','-proc:none','-d',$output)
     if($cp){$options+=@('-cp',$cp)}
-    if($UseEcj){ & $java -jar $ecj -source 8 -target 8 -bootclasspath $rt @options @sources }
-    else { & $javac --release 8 @options @sources }
+    & $javac --release 25 @options @sources
     Check
 }
 function Sources([string]$path) { @(Get-ChildItem -LiteralPath $path -Recurse -Filter *.java | ForEach-Object FullName) }
@@ -57,7 +55,7 @@ function New-Jar([string]$target,[string]$directory) {
         }
     } finally {$archive.Dispose()}
 }
-$loader=Join-Path $dist 'legacycore-loader-0.3.0.jar'
+$loader=Join-Path $dist 'legacycore-loader-0.4.0.jar'
 Compile $classes $asm (Sources 'src\main\java')
 $depDir=Join-Path $stage 'asm'
 [IO.Compression.ZipFile]::ExtractToDirectory($asm,$depDir)
@@ -89,23 +87,17 @@ $game=Split-Path $mods
 & $java '-Dlegacycore.gameMain=net.minecraft.test.Fixture' -cp $cp dev.legacycore.bootstrap.Bootstrap --gameDir $game sentinel; Check
 & $java "-javaagent:$loader=$game" -cp $fixture net.minecraft.test.Fixture --gameDir $game sentinel; Check
 & $java -cp "$loader;$testclasses" dev.legacycore.bootstrap.RenderModuleUnitTest; Check
-if($java8) {
-    & $java8 "-javaagent:$loader=$game" -Xverify:all -cp $fixture net.minecraft.test.Fixture --gameDir $game sentinel; Check
-    Write-Host "PASS: Java 8 agent compatibility"
-}
 $metricsGame=Join-Path $build 'metrics-game'
 New-Item -ItemType Directory -Force (Join-Path $metricsGame 'legacycore-mods') | Out-Null
 Copy-Item -LiteralPath (Join-Path $dist 'frame-metrics.jar') -Destination (Join-Path $metricsGame 'legacycore-mods')
 Copy-Item -LiteralPath (Join-Path $dist 'hello-mod.jar') -Destination (Join-Path $metricsGame 'legacycore-mods')
-$metricJava=if($java8){$java8}else{$java}
 $previousPreference=$ErrorActionPreference; $ErrorActionPreference='Continue'
-try { $metricOutput=& $metricJava "-javaagent:$loader=$metricsGame" -cp "$fixture;$testclasses" dev.legacycore.test.MetricsFixture 2>&1; $metricCode=$LASTEXITCODE }
+try { $metricOutput=& $java "-javaagent:$loader=$metricsGame" -cp "$fixture;$testclasses" dev.legacycore.test.MetricsFixture 2>&1; $metricCode=$LASTEXITCODE }
 finally { $ErrorActionPreference=$previousPreference }
 $metricText=$metricOutput | Out-String
 Write-Host $metricText
 if($metricCode -ne 0 -or $metricText -notmatch 'Frame window: 240 intervals.*p95.*p99.*ticks 241' -or $metricText -notmatch 'PASS: complete synthetic metrics window' -or $metricText -notmatch 'Hello from an independent mod!'){throw 'Metrics window or API v1 example did not publish expected output'}
 if($PrismLibraries) {
-    if(!$java8){throw '-PrismLibraries requires a Java 8 runtime'}
     $gameJar=Join-Path $PrismLibraries 'com\mojang\minecraft\1.8.9\minecraft-1.8.9-client.jar'
     if(!(Test-Path -LiteralPath $gameJar)){throw 'Cached Minecraft 1.8.9 client JAR not found'}
     $probeGame=Join-Path $build 'probe-game'
@@ -113,11 +105,11 @@ if($PrismLibraries) {
     Copy-Item -LiteralPath (Join-Path $dist 'frame-metrics.jar') -Destination (Join-Path $probeGame 'legacycore-mods')
     $libs=@(Get-ChildItem -LiteralPath $PrismLibraries -Recurse -File -Filter *.jar | Where-Object { $_.FullName -notmatch '[\\/]com[\\/]mojang[\\/]minecraft[\\/]' } | ForEach-Object FullName)
     $probeCp=(@($testclasses,$gameJar)+$libs) -join [IO.Path]::PathSeparator
-    & $java8 "-javaagent:$loader=$probeGame" -Xverify:all -cp $probeCp dev.legacycore.test.ClientClassProbe; Check
-    & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.skipWorldTransitionGc=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.WorldGcProbe; Check
-    & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.clientOptimizations=true' '-Dlegacycore.profileChunks=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.RenderProbe; Check
-    $before = & $java8 -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.VisibilityProbe; Check
-    $after = & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.clientOptimizations=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.VisibilityProbe; Check
+    & $java "-javaagent:$loader=$probeGame" -Xverify:all -cp $probeCp dev.legacycore.test.ClientClassProbe; Check
+    & $java "-javaagent:$loader=$probeGame" '-Dlegacycore.skipWorldTransitionGc=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.WorldGcProbe; Check
+    & $java "-javaagent:$loader=$probeGame" '-Dlegacycore.clientOptimizations=true' '-Dlegacycore.profileChunks=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.RenderProbe; Check
+    $before = & $java -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.VisibilityProbe; Check
+    $after = & $java "-javaagent:$loader=$probeGame" '-Dlegacycore.clientOptimizations=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.VisibilityProbe; Check
     $before | Write-Host
     $after | Write-Host
     $expectedDigest = $before | Where-Object { $_ -match '^VISIBILITY DIGEST: ' }
@@ -139,3 +131,4 @@ Make-Mod 'dup.jar' 'second' '' 'Second'
 Expect-Failure 'Duplicate mod id'
 Write-Host "Build and tests passed. Distribution: $dist"
 
+exit 0
