@@ -1,8 +1,8 @@
-# LegacyCore 0.2.0 (development preview)
+# LegacyCore 0.3.0 (development preview)
 
 An independent experimental mod loader and performance framework for Minecraft Java Edition 1.8.9, built without Forge, Fabric, Mixin, or LaunchWrapper.
 
-LegacyCore does not contain Minecraft or its assets. This development preview provides infrastructure and diagnostics; it does not yet claim an FPS improvement.
+LegacyCore does not contain Minecraft or its assets. This development preview adds an experimental client-only optimization and diagnostics; it does not yet claim a measured FPS improvement.
 
 ## What's new
 
@@ -11,6 +11,12 @@ LegacyCore does not contain Minecraft or its assets. This development preview pr
 - Opt-in frame metrics mod reporting 240-frame windows: estimated FPS, mean frame interval, p95, p99, maximum interval, and tick count.
 - A bundled ASM 9.7.1 bytecode library, with its BSD license included in the loader.
 - API v1 mod metadata remains accepted, including the 0.1.1 example mod.
+
+## Experimental world transition optimization
+
+Add the JVM argument `-Dlegacycore.skipWorldTransitionGc=true` to opt in. This removes exactly one explicit garbage collection request in the verified vanilla 1.8.9 client world-transition method. The normal JVM collector and other explicit GC calls remain unchanged. The patch checks the original client class SHA-256 and skips unknown variants. Remove the argument to restore the original behavior. It does not modify networking or simulation code.
+
+Frame metrics now report hitch counts, used Java heap and GC count/time deltas (`-1` means unavailable). The first GC window can include startup work, and GC time is aggregate JVM collection time, not measured frame stall duration. Compare repeated joins/leaves, heap usage and frame-time tails with the flag off and on. No gameplay or multiplayer performance benefit is established yet.
 
 ## Getting started (Prism Launcher)
 
@@ -21,11 +27,11 @@ Build the project (see below), then:
 3. Enable instance-specific Java arguments and append the following argument without replacing the other JVM options:
 
    ```text
-   -javaagent:C:\path\to\dist\legacycore-loader-0.2.0.jar
+   -javaagent:C:\path\to\dist\legacycore-loader-0.3.0.jar
    ```
 
-   If needed, append `=C:\path\to\game-directory` to explicitly select the working directory. Quote the entire argument if the path contains spaces. Replace the old 0.1.1 argument if upgrading; never use both agents at once.
-4. Launch and check the console for `LegacyCore 0.2.0 AGENT READY` and `Installed client tick and frame hooks in ave`.
+   If needed, append `=C:\path\to\game-directory` to explicitly select the working directory. Quote the entire argument if the path contains spaces. Replace any old LegacyCore agent argument if upgrading; never use both agents at once.
+4. Launch and check the console for `LegacyCore 0.3.0 AGENT READY` and `Installed client tick and frame hooks in ave`.
 5. Add `dist/frame-metrics.jar` to the instance's `legacycore-mods/` directory and restart. You can keep `hello-mod.jar` in the same directory.
 6. Enter a world and look for `Frame window: 240 intervals ...`. Remove the metrics JAR to disable sampling, or remove the agent argument to return to vanilla.
 
@@ -51,7 +57,7 @@ For an optional local-only verification against an installed Minecraft 1.8.9 cli
 
 Output files:
 
-- `dist/legacycore-loader-0.2.0.jar`
+- `dist/legacycore-loader-0.3.0.jar`
 - `dist/hello-mod.jar`
 - `dist/frame-metrics.jar`
 
@@ -85,7 +91,7 @@ Events run synchronously on the client thread; keep handlers short. A listener t
 - Synthetic bootstrap and agent tests cover actual bytecode injection, dependency ordering, argument forwarding, event delivery, listener isolation, and unsubscribe.
 - Tests verify the frame metrics window, API v1/v2 metadata compatibility, and rejection of missing, cyclic, or duplicate dependencies.
 - The genuine obfuscated Minecraft 1.8.9 client class has been transformed and defined with the Java 8 verifier enabled without running the client.
-- Full interactive gameplay with 0.2.0, multiplayer, measured overhead and FPS gains have not yet been verified.
+- Interactive gameplay with 0.3.0, multiplayer, measured overhead and FPS gains have not yet been verified. Version 0.2.0 was smoke-tested interactively in singleplayer.
 
 Only install trusted JARs. Mods execute with your user privileges. The prototype shares a classpath among mods, has no mod sandbox or complete remapping layer, and does not isolate ASM from other versions. It does not replace the game or its authentication.
 

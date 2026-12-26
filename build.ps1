@@ -57,7 +57,7 @@ function New-Jar([string]$target,[string]$directory) {
         }
     } finally {$archive.Dispose()}
 }
-$loader=Join-Path $dist 'legacycore-loader-0.2.0.jar'
+$loader=Join-Path $dist 'legacycore-loader-0.3.0.jar'
 Compile $classes $asm (Sources 'src\main\java')
 $depDir=Join-Path $stage 'asm'
 [IO.Compression.ZipFile]::ExtractToDirectory($asm,$depDir)
@@ -113,6 +113,7 @@ if($PrismLibraries) {
     $libs=@(Get-ChildItem -LiteralPath $PrismLibraries -Recurse -File -Filter *.jar | Where-Object { $_.FullName -notmatch '[\\/]com[\\/]mojang[\\/]minecraft[\\/]' } | ForEach-Object FullName)
     $probeCp=(@($testclasses,$gameJar)+$libs) -join [IO.Path]::PathSeparator
     & $java8 "-javaagent:$loader=$probeGame" -Xverify:all -cp $probeCp dev.legacycore.test.ClientClassProbe; Check
+    & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.skipWorldTransitionGc=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.WorldGcProbe; Check
 }
 function Expect-Failure([string]$pattern) {
     $prev=$ErrorActionPreference; $ErrorActionPreference='Continue'

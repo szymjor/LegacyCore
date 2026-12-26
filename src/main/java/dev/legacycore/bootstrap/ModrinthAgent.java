@@ -23,6 +23,7 @@ public final class ModrinthAgent {
         final List<ClassTransformer> transformers=new java.util.concurrent.CopyOnWriteArrayList<>();
         final SimpleEventBus events=new SimpleEventBus();
         ClientHooks.install(events);
+        if (Boolean.getBoolean("legacycore.skipWorldTransitionGc")) transformers.add(new WorldTransitionGcTransformer());
         transformers.add(new ClientHooksTransformer());
         final java.util.concurrent.atomic.AtomicBoolean ready=new java.util.concurrent.atomic.AtomicBoolean();
         instrumentation.addTransformer(new ClassFileTransformer() {
@@ -72,6 +73,6 @@ public final class ModrinthAgent {
             LOG.info("Initialized "+d.id+" "+d.version);
         }
         ready.set(true);
-        LOG.info("LegacyCore 0.2.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
+        LOG.info("LegacyCore 0.3.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
     }
 }

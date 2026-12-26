@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - Experimental stability preview
+
+- Add an opt-in, fingerprint-gated client world-transition GC patch. Only one verified explicit GC call is omitted.
+- Extend frame metrics with hitch counts, used heap and garbage collector activity.
+- Add a local vanilla-client patch regression test.
+- No changes to gameplay, packet handling or integrated-server simulation. Runtime and multiplayer A/B testing remain pending.
+
 ## 0.2.0 - Development preview
 
 - Added API v2 with a typed synchronous event bus.

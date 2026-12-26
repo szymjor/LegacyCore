@@ -4,9 +4,9 @@
 
 LegacyCore targets the unmodified Minecraft Java Edition 1.8.9 client and ordinary protocol-47 multiplayer servers. This is a research-backed candidate backlog, not a claim that every historical bug is covered or that every candidate is present in the vanilla client. Community fixes often target Forge, OptiFine or other versions as well. Confirm each candidate against the actual 1.8.9 bytecode and a reproducible test before implementing it. External projects are research references, not source-code imports.
 
-Status: proposed, not implemented. Priority is based on user-visible impact, client isolation, regression risk and testability, not on unmeasured FPS promises.
+Status: proposed backlog. LC-05 and LC-06 have initial experimental implementations in 0.3.0; controlled interactive validation remains pending. Priority is based on user-visible impact, client isolation, regression risk and testability, not on unmeasured FPS promises.
 
-## P0 — Safety and boundaries
+## P0 - Safety and boundaries
 
 | ID | Candidate | Validation |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Status: proposed, not implemented. Priority is based on user-visible impact, cli
 | LC-03 | Enforce a reviewed client-only transformation allowlist | Reject unknown bytecode signatures; do not transform network, shared simulation or server classes. |
 | LC-04 | Provide independent module switches and fail-open behavior for optional optimizations | Vanilla behavior remains available; failures are diagnosed without partial unsafe patches. |
 
-## P1 — Frame pacing and resource lifecycle
+## P1 - Frame pacing and resource lifecycle
 
 | ID | Candidate | Validation |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Status: proposed, not implemented. Priority is based on user-visible impact, cli
 | LC-13 | Profile chunk rebuild, upload and render costs separately | Fixed world traversal, daytime, render distance and cold/warm runs; no chunk scheduling changes yet. |
 | LC-14 | Bound pure-client mesh build/upload work adaptively | Only after LC-13; no lost updates, holes, delayed visible block changes or changed packet handling. |
 
-## P2 — Conservative rendering efficiency
+## P2 - Conservative rendering efficiency
 
 | ID | Candidate | Validation |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Status: proposed, not implemented. Priority is based on user-visible impact, cli
 | LC-25 | Explore batching terrain geometry and reducing draw calls | Preserve block updates, lighting, transparency sorting and texture-pack compatibility. |
 | LC-26 | Modern chunk renderer backend | Separate experimental milestone; require visual parity and robust fallback. |
 
-## P3 — Stability, visual correctness and menus
+## P3 - Stability, visual correctness and menus
 
 | ID | Candidate | Validation |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Status: proposed, not implemented. Priority is based on user-visible impact, cli
 | LC-34 | Audit settings persistence and locale-sensitive numeric parsing | Valid settings survive restart; test multiple locales. |
 | LC-35 | Investigate audio resource lifetime and device stability | No changed sound cues, volumes or spatial information. |
 
-## P4 — Separate experiments
+## P4 - Separate experiments
 
 - Compare modern supported Java 8 distributions using matching JVM options. Do not silently replace the user's launcher runtime.
 - Research a newer LWJGL/OpenGL backend as an optional compatibility project, not a prerequisite for the existing loader.

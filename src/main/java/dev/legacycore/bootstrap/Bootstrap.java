@@ -27,9 +27,10 @@ public final class Bootstrap {
         TransformingLoader loader=new TransformingLoader(urls.toArray(new URL[0]));
         SimpleEventBus events=new SimpleEventBus();
         ClientHooks.install(events);
+        if (Boolean.getBoolean("legacycore.skipWorldTransitionGc")) loader.register(new WorldTransitionGcTransformer());
         loader.register(new ClientHooksTransformer());
         Thread.currentThread().setContextClassLoader(loader);
-        LOG.info("LegacyCore 0.2.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
+        LOG.info("LegacyCore 0.3.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
         for(ModDescriptor d:list) {
             final Path dir=gameDir;
             Class<?> type=Class.forName(d.entry,true,loader);
