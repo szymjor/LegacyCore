@@ -115,7 +115,14 @@ if($PrismLibraries) {
     $probeCp=(@($testclasses,$gameJar)+$libs) -join [IO.Path]::PathSeparator
     & $java8 "-javaagent:$loader=$probeGame" -Xverify:all -cp $probeCp dev.legacycore.test.ClientClassProbe; Check
     & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.skipWorldTransitionGc=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.WorldGcProbe; Check
-    & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.fontWidthCache=true' '-Dlegacycore.profileChunks=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.RenderProbe; Check
+    & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.clientOptimizations=true' '-Dlegacycore.profileChunks=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.RenderProbe; Check
+    $before = & $java8 -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.VisibilityProbe; Check
+    $after = & $java8 "-javaagent:$loader=$probeGame" '-Dlegacycore.clientOptimizations=true' -Xverify:all -cp "$loader;$probeCp" dev.legacycore.test.VisibilityProbe; Check
+    $before | Write-Host
+    $after | Write-Host
+    $expectedDigest = $before | Where-Object { $_ -match '^VISIBILITY DIGEST: ' }
+    $actualDigest = $after | Where-Object { $_ -match '^VISIBILITY DIGEST: ' }
+    if (!$expectedDigest -or $expectedDigest -ne $actualDigest) { throw 'Visibility parity failure' }
 }
 function Expect-Failure([string]$pattern) {
     $prev=$ErrorActionPreference; $ErrorActionPreference='Continue'
@@ -131,3 +138,4 @@ Expect-Failure 'Dependency cycle'
 Make-Mod 'dup.jar' 'second' '' 'Second'
 Expect-Failure 'Duplicate mod id'
 Write-Host "Build and tests passed. Distribution: $dist"
+

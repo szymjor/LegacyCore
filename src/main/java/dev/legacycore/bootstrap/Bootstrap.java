@@ -27,9 +27,11 @@ public final class Bootstrap {
         TransformingLoader loader=new TransformingLoader(urls.toArray(new URL[0]));
         SimpleEventBus events=new SimpleEventBus();
         ClientHooks.install(events);
-        if (Boolean.getBoolean("legacycore.skipWorldTransitionGc")) loader.register(new WorldTransitionGcTransformer());
-        if (Boolean.getBoolean("legacycore.fontWidthCache")) loader.register(new FontWidthTransformer());
+        if (ClientOptimizationOptions.enabled("skipWorldTransitionGc")) loader.register(new WorldTransitionGcTransformer());
+        if (ClientOptimizationOptions.enabled("fontWidthCache")) loader.register(new FontWidthTransformer());
         if (Boolean.getBoolean("legacycore.profileChunks")) loader.register(new ChunkProfilingTransformer());
+        if (ClientOptimizationOptions.enabled("chunkVisibilityQueue")) loader.register(new ChunkVisibilityTransformer());
+        if (ClientOptimizationOptions.enabled("renderFacingCache")) loader.register(new RenderFacingTransformer());
         loader.register(new ClientHooksTransformer());
         Thread.currentThread().setContextClassLoader(loader);
         LOG.info("LegacyCore 0.3.0 | Java "+System.getProperty("java.version")+" | "+list.size()+" mod(s)");
@@ -78,3 +80,4 @@ public final class Bootstrap {
         visiting.remove(id); done.add(id); result.add(d);
     }
 }
+

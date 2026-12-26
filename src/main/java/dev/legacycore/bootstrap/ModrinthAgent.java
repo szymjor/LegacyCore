@@ -23,9 +23,11 @@ public final class ModrinthAgent {
         final List<ClassTransformer> transformers=new java.util.concurrent.CopyOnWriteArrayList<>();
         final SimpleEventBus events=new SimpleEventBus();
         ClientHooks.install(events);
-        if (Boolean.getBoolean("legacycore.skipWorldTransitionGc")) transformers.add(new WorldTransitionGcTransformer());
-        if (Boolean.getBoolean("legacycore.fontWidthCache")) transformers.add(new FontWidthTransformer());
+        if (ClientOptimizationOptions.enabled("skipWorldTransitionGc")) transformers.add(new WorldTransitionGcTransformer());
+        if (ClientOptimizationOptions.enabled("fontWidthCache")) transformers.add(new FontWidthTransformer());
         if (Boolean.getBoolean("legacycore.profileChunks")) transformers.add(new ChunkProfilingTransformer());
+        if (ClientOptimizationOptions.enabled("chunkVisibilityQueue")) transformers.add(new ChunkVisibilityTransformer());
+        if (ClientOptimizationOptions.enabled("renderFacingCache")) transformers.add(new RenderFacingTransformer());
         transformers.add(new ClientHooksTransformer());
         final java.util.concurrent.atomic.AtomicBoolean ready=new java.util.concurrent.atomic.AtomicBoolean();
         instrumentation.addTransformer(new ClassFileTransformer() {
@@ -78,3 +80,4 @@ public final class ModrinthAgent {
         LOG.info("LegacyCore 0.3.0 AGENT READY | Java "+System.getProperty("java.version")+" | "+descriptors.size()+" mod(s)");
     }
 }
+

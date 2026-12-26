@@ -35,7 +35,42 @@ public final class RenderModuleUnitTest {
         Thread sameName = new Thread(current.getName());
         if (ChunkProfiler.group(current, null) != 2 || ChunkProfiler.group(current, current) != 0 ||
             ChunkProfiler.group(sameName, current) != 1) throw new AssertionError("Thread classification");
-        System.out.println("PASS: bounded cache collision, owner, invalidation and chunk aggregation");
+        ChunkFloodQueue queue = ChunkFloodQueue.create();
+        java.util.ArrayDeque<Integer> expected = new java.util.ArrayDeque<>();
+        java.util.Random random = new java.util.Random(42);
+        for (int i = 0; i < 40000; i++) {
+            if (expected.isEmpty() || (expected.size() < 4096 && random.nextInt(3) != 0)) {
+                if (!queue.add(i)) throw new AssertionError("Queue add");
+                expected.add(i);
+            } else if (queue.poll() != expected.remove()) throw new AssertionError("Queue FIFO");
+        }
+        while (!expected.isEmpty())
+            if (queue.poll() != expected.remove()) throw new AssertionError("Queue FIFO on drain");
+        if (!queue.isEmpty()) throw new AssertionError("Queue empty");
+        String preset = "legacycore.clientOptimizations";
+        String feature = "legacycore.chunkVisibilityQueue";
+        String oldPreset = System.getProperty(preset), oldFeature = System.getProperty(feature);
+        try {
+            System.clearProperty(preset);
+            System.clearProperty(feature);
+            if (ClientOptimizationOptions.enabled("chunkVisibilityQueue")) throw new AssertionError("Default off");
+            System.setProperty(preset, "true");
+            if (!ClientOptimizationOptions.enabled("chunkVisibilityQueue")) throw new AssertionError("Preset");
+            System.setProperty(feature, "false");
+            if (ClientOptimizationOptions.enabled("chunkVisibilityQueue")) throw new AssertionError("Explicit override");
+            System.setProperty(preset, "false");
+            System.setProperty(feature, "true");
+            if (!ClientOptimizationOptions.enabled("chunkVisibilityQueue")) throw new AssertionError("Independent opt-in");
+        } finally {
+            if (oldPreset == null) System.clearProperty(preset); else System.setProperty(preset, oldPreset);
+            if (oldFeature == null) System.clearProperty(feature); else System.setProperty(feature, oldFeature);
+        }
+        if (new ChunkVisibilityTransformer().transform("bhw", new byte[]{0}) != null ||
+            new RenderFacingTransformer().transform("bgf", new byte[]{0}) != null)
+            throw new AssertionError("Unknown class fingerprint must fail open");
+        System.out.println("PASS: bounded cache, chunk aggregation, primitive FIFO, preset and fingerprint checks");
     }
 }
+
+
 

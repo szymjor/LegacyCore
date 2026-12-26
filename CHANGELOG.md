@@ -7,6 +7,10 @@
 - Add a local vanilla-client patch regression test.
 - Add independent, opt-in font width caching and client chunk work diagnostics.
 - Separate client-frame-thread and other-thread chunk timings; measure dispatcher upload-drain duration and slow-call thresholds without changing scheduling.
+- Add a primitive FIFO and private facing snapshot for client chunk visibility traversal.
+- Cache read-only facing enum arrays at ten verified block-model rendering sites.
+- Add an opt-in client optimization bundle with independent per-module overrides.
+- Verify visibility matrices and visited cells against the original client over 140 deterministic layouts.
 - Verify actual font width parity and bytecode wrappers against the local vanilla client.
 - No changes to gameplay, packet handling or integrated-server simulation. Runtime and multiplayer A/B testing remain pending.
 
@@ -21,4 +25,5 @@
 - Documented Prism Launcher setup, current limitations, and the optional compiler fallback.
 
 No performance improvement is claimed until interactive A/B measurements are available.
+
 

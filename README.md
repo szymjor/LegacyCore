@@ -2,7 +2,7 @@
 
 An independent experimental mod loader and performance framework for Minecraft Java Edition 1.8.9, built without Forge, Fabric, Mixin, or LaunchWrapper.
 
-LegacyCore does not contain Minecraft or its assets. This development preview adds an experimental client-only optimization and diagnostics; it does not yet claim a measured FPS improvement.
+LegacyCore does not contain Minecraft or its assets. This development preview includes experimental client-only optimizations and diagnostics; it does not yet claim a measured FPS improvement.
 
 ## What's new
 
@@ -14,18 +14,32 @@ LegacyCore does not contain Minecraft or its assets. This development preview ad
 
 ## Experimental world transition optimization
 
-Add the JVM argument `-Dlegacycore.skipWorldTransitionGc=true` to opt in. This removes exactly one explicit garbage collection request in the verified vanilla 1.8.9 client world-transition method. The normal JVM collector and other explicit GC calls remain unchanged. The patch checks the original client class SHA-256 and skips unknown variants. Remove the argument to restore the original behavior. It does not modify networking or simulation code.
+Add the JVM argument `-Dlegacycore.skipWorldTransitionGc=true` to opt in. This removes exactly one explicit garbage collection request in the verified vanilla 1.8.9 client world-transition method. The normal JVM collector and other explicit GC calls remain unchanged. The patch checks the original client class SHA-256 and skips unknown variants. Set the argument to false to restore the original behavior (including when the optimization bundle is enabled). It does not modify networking or simulation code.
 
 Frame metrics now report hitch counts, used Java heap and GC count/time deltas (`-1` means unavailable). The first GC window can include startup work, and GC time is aggregate JVM collection time, not measured frame stall duration. Compare repeated joins/leaves, heap usage and frame-time tails with the flag off and on. No gameplay or multiplayer performance benefit is established yet.
 
 ## Experimental rendering modules (additional 0.3.0 development build)
 
-Both modules are disabled by default and independent from the world transition GC patch.
+The following features are disabled by default. Enable the experimental combined optimization bundle with one JVM argument:
+
+```text
+-Dlegacycore.clientOptimizations=true
+```
+
+This enables four independent optimizations: world transition GC suppression, font width caching, the chunk visibility queue, and model facing caching. Explicit individual settings override the bundle (including `=false`). Diagnostics remain separately opt-in.
+
+- `-Dlegacycore.chunkVisibilityQueue=true` - replace the linked, boxed FIFO used by the vanilla client chunk visibility flood fill with a bounded primitive FIFO. Reuse an internal read-only snapshot of facing directions during that traversal. The visit order, boundary checks, visited cells and visibility results remain unchanged.
+- `-Dlegacycore.renderFacingCache=true` - avoid cloning the facing enum array at ten verified read-only sites in the block model renderer (including per-face bounds computations). The private snapshot preserves enum order and is never returned or mutated by the patched methods.
 
 - `-Dlegacycore.fontWidthCache=true` - bounded cache of exact vanilla string widths (1024 direct-mapped slots per calling thread, one renderer at a time; strings 8-128 characters). It preserves formatting and Unicode width results by calling the original implementation on misses. Resource reload and Unicode/bidi setting changes invalidate the cache. Subclass instances bypass it. Test repeated HUD/chat text, resource reloads and language settings before claiming a benefit.
 - `-Dlegacycore.profileChunks=true` - every two seconds, report completed client rebuild, transparency resort, display-list upload, VBO upload and dispatcher upload-drain calls, grouped by the client frame thread, other threads, or unclassified before the first frame. Includes counts, elapsed totals/means/maxima, and cumulative counts of calls taking at least 2, 8 and 16 ms. Upload-drain time includes nested uploads; other threads can overlap. Do not sum overlapping stages or interpret elapsed totals as GPU timings. Failed calls are not included. Scheduling, work contents, and render order are unchanged. Turn profiling off for final throughput comparisons. For diagnostic A/B runs, keep the same world, route, render distance and options; compare the native Use VBOs setting OFF and ON. LegacyCore does not change it automatically.
 
-Both modules check vanilla class fingerprints and skip unknown variants. Local Java 8 tests verify real client class definitions, exact string-width parity on synthetic glyph tables, cache hits/invalidation/collisions, and chunk wrapper installation. Actual interactive rendering and overhead still need measurement.
+All optimization modules check vanilla class fingerprints and skip unknown variants. Local Java 8 tests verify real client class definitions, exact string-width parity on synthetic glyph tables, cache hits/invalidation/collisions, chunk wrapper installation, primitive FIFO order, and identical visibility matrices and visited cells across 140 deterministic chunk layouts. The genuine model class and its facing snapshot are JVM-verified. Actual interactive rendering, resource-pack parity and end-to-end performance still need measurement.
+
+### Local visibility microbenchmark
+
+On a Ryzen 5 5600 and the Prism legacy Java 8u51 runtime, three separate warmed JVM pairs ran 600 measured visibility computations each on a deterministic 163 chunk with a solid central wall. Median elapsed time changed from 113.8 to 65.2 microseconds per computation (about 43% less time). Thread allocation changed from 246,496 to 2,624 bytes per computation (about 98.9% less). This measures an isolated client visibility computation including test setup, not whole chunk rebuilds, FPS, GPU time or game joining. All checksums matched; timing varies by workload and runtime. Reproduce using the local-only VisibilityProbe and the optional JVM property `-Dlegacycore.benchmarkVisibility=true` on both the unmodified and agent-enabled runs.
+
 ## Getting started (Prism Launcher)
 
 Build the project (see below), then:
@@ -116,4 +130,6 @@ The `main` branch remains the 0.1.1 baseline while development continues on `dev
 ## Third-party software
 
 ASM 9.7.1 is included in the loader under its BSD-3-Clause license. See [third-party/ASM-LICENSE.txt](third-party/ASM-LICENSE.txt). Eclipse ECJ is an optional build-only tool and is not included in the loader. No project-wide license has been selected yet.
+
+
 
